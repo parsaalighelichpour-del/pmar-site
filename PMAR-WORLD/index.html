@@ -54,6 +54,27 @@ try{
  for(let i=0;i<32;i++){const a=i/32*Math.PI*2,r=520+Math.random()*80,h=60+Math.random()*100,m=new THREE.Mesh(new THREE.ConeGeometry(60,h,7),M(0x647b70));m.position.set(Math.cos(a)*r,h/2-5,Math.sin(a)*r);scene.add(m)}
  function tree(x,z){const t=new THREE.Mesh(new THREE.CylinderGeometry(.3,.5,4,7),M(0x554331));t.position.set(x,2,z);scene.add(t);const c=new THREE.Mesh(new THREE.IcosahedronGeometry(3.2,1),M(0x426b4c));c.position.set(x,5,z);c.castShadow=true;scene.add(c)}
  for(let i=-15;i<=15;i++)for(const s of [-1,1]){tree(i*32,s*25);tree(s*25,i*32)}
+ // Expanded city blocks: plazas, parking bays, crosswalks and planted medians
+ const curbMat=M(0x858b88,.9),paintMat=M(0xe8e5d7,.7),parkGrass=M(0x3e6043,.98);
+ for(let n=-4;n<=4;n++){
+  for(const side of [-1,1]){
+   const pz=n*115+side*34;
+   box(78,.12,2.2,curbMat,n*115+side*55,.04,pz);
+   for(let q=0;q<5;q++)box(3.2,.025,5.8,paintMat,n*115+side*(39+q*7),.12,pz+side*9);
+  }
+ }
+ for(let ix=-4;ix<=4;ix++)for(let iz=-4;iz<=4;iz++)if(ix||iz){
+  const px=ix*115, pz=iz*115;
+  box(15,.12,15,parkGrass,px+43,.015,pz+43);
+  for(let k=0;k<4;k++){const tx=px+37+(k%2)*12,tz=pz+37+Math.floor(k/2)*12;tree(tx,tz)}
+ }
+ // Denser, varied tree crowns with layered foliage
+ function detailedTree(x,z,scale=1){
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22*scale,.38*scale,3.8*scale,10),M(0x493729,.95));trunk.position.set(x,1.9*scale,z);trunk.castShadow=true;scene.add(trunk);
+  for(let k=0;k<3;k++){const crown=new THREE.Mesh(new THREE.IcosahedronGeometry((2.3-k*.22)*scale,2),M([0x31543b,0x3d6845,0x527b4e][k],.94));crown.position.set(x,(4.1+k*.72)*scale,z);crown.scale.set(1,1.08,.96);crown.castShadow=true;scene.add(crown)}
+ }
+ for(let n=-15;n<=15;n+=2){detailedTree(n*32,29,.9);detailedTree(29,n*32,1.05);detailedTree(n*32,-29,1);detailedTree(-29,n*32,.88)}
+
  // Rain particles: lightweight weather effect, toggled with R
  const rainCount=1800,rainPositions=new Float32Array(rainCount*3),rainGeo=new THREE.BufferGeometry();for(let i=0;i<rainCount;i++){rainPositions[i*3]=(Math.random()-.5)*95;rainPositions[i*3+1]=Math.random()*45;rainPositions[i*3+2]=(Math.random()-.5)*95;}rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPositions,3));const rainMat=new THREE.PointsMaterial({color:0xb9d9ed,size:.12,transparent:true,opacity:.48,depthWrite:false});const rain=new THREE.Points(rainGeo,rainMat);rain.visible=false;scene.add(rain);
  // Detailed street lamps along the avenues
@@ -64,6 +85,30 @@ try{
  const glass=new THREE.MeshPhysicalMaterial({color:0x102c3c,metalness:.35,roughness:.09,transparent:true,opacity:.94,clearcoat:1});
  box(2.18,.62,4.55,body,0,.83,0,car);box(1.95,.58,2.25,body,0,1.37,-.15,car);box(1.72,.72,1.9,glass,0,1.68,-.2,car);box(1.82,.12,1.05,body,0,1.13,-1.62,car);box(2.12,.22,.28,body,0,.62,-2.31,car);box(2.08,.2,.24,body,0,.58,2.31,car);box(1.05,.24,.055,M(0x101719,.4,.25),0,.77,-2.47,car);for(const x of [-.78,.78]){box(.28,.13,.08,M(0x11191c,.35,.4),x,.78,-2.49,car);box(.35,.12,.08,M(0xff3d2e,.25),x,.78,2.45,car);box(.22,.12,.32,body,x,1.42,-.8,car);box(.12,.08,.28,glass,x*1.14,1.53,-.82,car)}const trim=M(0x9db5bf,.24,.85);box(1.45,.045,.045,trim,0,1.99,-.12,car);box(1.25,.12,.12,M(0x111719,.35,.55),0,.48,2.38,car);for(const x of [-.72,.72]){const ex=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.16,12),trim);ex.rotation.x=Math.PI/2;ex.position.set(x,.53,2.43);car.add(ex)}
  for(const x of [-1,1])for(const z of [-1.48,1.48]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.32,24),M(0x111416));wheel.rotation.z=Math.PI/2;wheel.position.set(x*1.13,.53,z);car.add(wheel);const rim=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.34,16),M(0x9ca8aa,.25,.8));rim.rotation.z=Math.PI/2;rim.position.copy(wheel.position);car.add(rim)}
+ // Higher-detail sports-car exterior: tire sidewalls, multi-spoke alloy wheels, grille and trim
+ const tireMat=M(0x090c0e,.96,.02),rubberSide=M(0x171b1e,.8,.02),alloy=M(0xabb9c2,.22,.88),darkTrim=M(0x10191e,.38,.55);
+ for(const side of [-1,1])for(const z of [-1.48,1.48]){
+  const tire=new THREE.Mesh(new THREE.TorusGeometry(.405,.105,12,32),tireMat);tire.rotation.y=Math.PI/2;tire.position.set(side*1.145,.53,z);car.add(tire);
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.355,32),alloy);hub.rotation.z=Math.PI/2;hub.position.set(side*1.16,.53,z);car.add(hub);
+  for(let k=0;k<10;k++){const a=k*Math.PI/5;const spoke=new THREE.Mesh(new THREE.BoxGeometry(.045,.34,.055),alloy);spoke.position.set(side*1.19,.53+Math.sin(a)*.16,z+Math.cos(a)*.16);spoke.rotation.x=-a;car.add(spoke)}
+  const cap=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.37,20),darkTrim);cap.rotation.z=Math.PI/2;cap.position.set(side*1.2,.53,z);car.add(cap);
+ }
+ box(1.05,.28,.09,darkTrim,0,.79,-2.36,car);
+ for(let x of [-.35,-.12,.12,.35])box(.055,.19,.1,M(0x65727a,.4,.45),x,.79,-2.42,car);
+ box(1.72,.055,.12,darkTrim,0,1.18,2.18,car);
+ for(const side of [-1,1]){
+  const mirror=new THREE.Group();mirror.position.set(side*.99,1.55,-.78);car.add(mirror);
+  const stem=new THREE.Mesh(new THREE.BoxGeometry(.08,.08,.28),darkTrim);stem.position.z=.12;mirror.add(stem);
+  const shell=new THREE.Mesh(new THREE.BoxGeometry(.22,.15,.3),body);shell.position.z=-.01;shell.castShadow=true;mirror.add(shell);
+  const brake=new THREE.Mesh(new THREE.BoxGeometry(.42,.035,.045),new THREE.MeshBasicMaterial({color:0xff3529}));brake.position.set(side*.78,.99,2.31);car.add(brake);
+  const foglamp=new THREE.Mesh(new THREE.CircleGeometry(.09,16),new THREE.MeshBasicMaterial({color:0xbfeaff}));foglamp.position.set(side*.78,.73,-2.38);car.add(foglamp);
+ }
+ const spoiler=new THREE.Group();spoiler.position.set(0,1.5,1.82);car.add(spoiler);
+ for(const side of [-1,1]){const support=new THREE.Mesh(new THREE.BoxGeometry(.07,.34,.08),darkTrim);support.position.set(side*.62,-.13,0);spoiler.add(support)}
+ const wing=new THREE.Mesh(new THREE.BoxGeometry(2.15,.09,.42),body);wing.position.y=.08;wing.castShadow=true;spoiler.add(wing);
+ const roofGlass=new THREE.Mesh(new THREE.BoxGeometry(1.56,.045,.58),M(0x101a20,.18,.35));roofGlass.position.set(0,2.0,-.08);car.add(roofGlass);
+ for(const side of [-1,1]){box(.035,.48,.04,darkTrim,side*.93,1.22,-.1,car);box(.035,.48,.04,darkTrim,side*.93,1.22,1.1,car)}
+
  for(const x of [-.72,.72]){const h=new THREE.Mesh(new THREE.BoxGeometry(.48,.16,.08),new THREE.MeshBasicMaterial({color:0xd9f4ff}));h.position.set(x,.95,-2.29);car.add(h);const t=new THREE.Mesh(new THREE.BoxGeometry(.5,.15,.08),new THREE.MeshBasicMaterial({color:0xff3024}));t.position.set(x,.95,2.29);car.add(t)}
  car.position.set(0,0,8);
  // Playable third-person character and vehicle enter/exit
