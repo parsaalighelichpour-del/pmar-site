@@ -9,13 +9,13 @@
 .card{max-width:500px;margin:20px;padding:30px;border:1px solid #ffffff35;border-radius:24px;background:#0b1c28eF;box-shadow:0 25px 80px #0009}
 h1{font-size:34px;letter-spacing:3px;margin:0 0 12px}p{line-height:1.9;color:#c5dbe2}
 button{border:0;border-radius:12px;padding:13px 28px;background:linear-gradient(90deg,#4ac5d8,#69e0c3);font-weight:bold;font-size:15px;cursor:pointer;color:#06202a}
-#error{color:#ffb5a8;font-size:12px;direction:ltr;overflow-wrap:anywhere}
+#error{color:#ffb5a8;font-size:12px;direction:ltr;overflow-wrap:anywhere}\n#career{position:fixed;top:82px;left:16px;z-index:3;pointer-events:auto;width:220px}#career .p{position:static;margin-bottom:8px}#career button{width:100%;margin-top:6px;padding:9px 10px;font-size:12px}#money{color:#9df2c5;font-weight:bold;font-size:18px}#wanted{color:#ffd36b;font-size:16px}#jobtext{font-size:12px;line-height:1.8;color:#d9edf2}
 </style></head><body>
 <div id="game"></div><div id="hud">
 <div id="brand" class="p">PMAR WORLD · CITY DRIVE</div>
 <div id="speedbox" class="p">سرعت<br><span id="speed">000</span> <small>KM/H</small><br><span id="gear">دنده: N</span></div>
 <div id="help" class="p">WASD حرکت / رانندگی · E ورود یا خروج از ماشین<br>Space ترمز دستی · کشیدن ماوس: دوربین</div>
-<div id="mission" class="p">آزادی در شهر<br><span style="color:#8ce5ef">شهر را کشف کن</span></div></div>
+<div id="mission" class="p">آزادی در شهر<br><span style="color:#8ce5ef">شهر را کشف کن</span></div></div>\n<div id="career"><div class="p"><div>💰 موجودی: <span id="money">۱۰۰۰</span> $</div><div>🚨 وضعیت پلیس: <span id="wanted">☆☆☆☆☆</span></div><div id="jobtext">شغلی انتخاب کن و درآمد داشته باش.</div><button id="taxi">شروع شغل تاکسی</button><button id="courier">شروع شغل پیک</button><button id="chase">تمرین تعقیب پلیس</button></div></div>
 <div id="start"><div class="card"><h1>PMAR WORLD</h1><p>نسخهٔ رانندگی سه‌بعدی<br>برای شروع وارد شهر شو.</p><button id="play">شروع رانندگی</button><p id="error"></p></div></div>
 <script type="module">
 const errorBox=document.querySelector('#error');
@@ -79,7 +79,11 @@ try{
  document.querySelector('#play').onclick=()=>{document.querySelector('#start').style.display='none'};
  function update(dt){
   const gas=keys.KeyW||keys.ArrowUp,brake=keys.KeyS||keys.ArrowDown,left=keys.KeyA||keys.ArrowLeft,right=keys.KeyD||keys.ArrowRight;
-  const eNow=!!keys.KeyE;if(eNow&&!lastE){if(inCar){inCar=false;player.position.set(car.position.x+Math.cos(heading)*3.2,0,car.position.z-Math.sin(heading)*3.2);playerYaw=heading;player.visible=true;speed*=.15}else{const dx=player.position.x-car.position.x,dz=player.position.z-car.position.z;if(Math.hypot(dx,dz)<5.5&&Math.abs(speed)<2){inCar=true;player.visible=false;speed=0}}}lastE=eNow;
+  const eNow=!!keys.KeyE;if(eNow&&!lastE){
+   const actor=inCar?car.position:player.position;
+   if(job&&jobStage===0&&near(actor,pickupPos,8)){jobStage=1;passenger.visible=false;const dest=job==='taxi'?taxiDrop:courierDrop;jobMarker.position.set(dest.x,.35,dest.z);jobEl.textContent='به مقصد نشان سبز برو و E بزن.';}
+   else if(job&&jobStage===1&&near(actor,job==='taxi'?taxiDrop:courierDrop,9)){finishJob();}
+   else if(inCar){inCar=false;player.position.set(car.position.x+Math.cos(heading)*3.2,0,car.position.z-Math.sin(heading)*3.2);playerYaw=heading;player.visible=true;speed*=.15}else{const dx=player.position.x-car.position.x,dz=player.position.z-car.position.z;if(Math.hypot(dx,dz)<5.5&&Math.abs(speed)<2){inCar=true;player.visible=false;speed=0}}}lastE=eNow;
   if(inCar){
    if(gas)speed+=24*dt;if(brake)speed-=30*dt;if(!gas&&!brake)speed*=Math.pow(.985,dt*60);if(keys.Space)speed*=Math.pow(.92,dt*60);speed=Math.max(-14,Math.min(58,speed));
    const input=(left?1:0)-(right?1:0);steer+=(input-steer)*Math.min(1,dt*5);heading+=steer*(speed/58)*1.55*dt;car.rotation.y=heading;car.position.x-=Math.sin(heading)*speed*dt;car.position.z-=Math.cos(heading)*speed*dt;
@@ -89,13 +93,37 @@ try{
    player.rotation.y=playerYaw;player.position.x=Math.max(-580,Math.min(580,player.position.x));player.position.z=Math.max(-580,Math.min(580,player.position.z));
    player.children.forEach((o,i)=>{if(i>=4)o.rotation.x=moving?Math.sin(walkPhase+(i%2)*Math.PI)*.45:0});
   }
+  const actor=inCar?car.position:player.position;
+  if(wanted>0){wantedTimer-=dt;const dx=actor.x-police.position.x,dz=actor.z-police.position.z,dist=Math.hypot(dx,dz);const targetAngle=Math.atan2(-dx,-dz);police.rotation.y=targetAngle;police.position.x+=(-Math.sin(targetAngle))*Math.min(17,dist*1.1)*dt;police.position.z+=(-Math.cos(targetAngle))*Math.min(17,dist*1.1)*dt;if(dist<4||wantedTimer<=0){wanted=0;policeActive=false;police.visible=false;cash=Math.max(0,cash-100);moneyEl.textContent=String(cash);jobEl.textContent='تعقیب تمام شد؛ جریمه تمرینی ۱۰۰ دلار.';}}
+  wantedEl.textContent='★'.repeat(wanted)+'☆'.repeat(5-wanted);
   const focus=inCar?car.position:player.position;const yaw=inCar?heading:playerYaw;
   const distance=inCar?11.5:7.5;const height=inCar?4.8:3.3;
   const target=new THREE.Vector3(focus.x+Math.sin(yaw+camYaw)*distance*Math.cos(camPitch),height+camPitch*2,focus.z+Math.cos(yaw+camYaw)*distance*Math.cos(camPitch));camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(focus.x,inCar?1.1:1.15,focus.z);
   document.querySelector('#speed').textContent=String(Math.round(Math.abs(speed)*3.6)).padStart(3,'0');document.querySelector('#gear').textContent=inCar?'دنده: '+(speed<-.5?'R':speed<.5?'N':speed<22?'1':speed<40?'2':'3'):'حالت پیاده';
   document.querySelector('#mission').innerHTML=inCar?'رانندگی آزاد<br><span style="color:#8ce5ef">E برای خروج از خودرو</span>':'گشت‌وگذار آزاد<br><span style="color:#8ce5ef">'+(Math.hypot(player.position.x-car.position.x,player.position.z-car.position.z)<5.5?'E برای سوار شدن':'به خودرو نزدیک شو')+'</span>';
  }
- let prev=performance.now();function animate(now){requestAnimationFrame(animate);const dt=Math.min(.033,(now-prev)/1000);prev=now;update(dt);renderer.render(scene,camera)}camera.position.set(0,5,20);camera.lookAt(0,0,0);requestAnimationFrame(animate);
+  // Jobs, pedestrians and a fictional police pursuit system
+ let cash=1000,job=null,jobStage=0,wanted=0,wantedTimer=0,policeActive=false;
+ const moneyEl=document.querySelector('#money'),wantedEl=document.querySelector('#wanted'),jobEl=document.querySelector('#jobtext');
+ const pickupPos=new THREE.Vector3(25,0,-80),taxiDrop=new THREE.Vector3(-115,0,-115),courierDrop=new THREE.Vector3(115,0,-230);
+ const markerMat=new THREE.MeshStandardMaterial({color:0x36e0c4,emissive:0x13b99d,emissiveIntensity:1.5});
+ const jobMarker=new THREE.Mesh(new THREE.TorusGeometry(3,.22,10,32),markerMat);jobMarker.rotation.x=Math.PI/2;jobMarker.position.copy(pickupPos);jobMarker.position.y=.35;scene.add(jobMarker);
+ const passenger=new THREE.Group();scene.add(passenger);
+ const pbody=new THREE.Mesh(new THREE.CylinderGeometry(.32,.38,.9,12),M(0xe4a24b));pbody.position.y=1.05;passenger.add(pbody);
+ const phead=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),M(0xc58f6b));phead.position.y=1.68;passenger.add(phead);passenger.position.copy(pickupPos);
+ const police=new THREE.Group();scene.add(police);police.visible=false;
+ box(2.15,.62,4.4,M(0xe8ecef,.35,.25),0,.8,0,police);box(1.7,.58,1.8,M(0x26394c,.25,.3),0,1.38,-.2,police);
+ box(2.2,.12,.65,M(0x17232b),0,1.13,0,police);
+ const redLamp=new THREE.Mesh(new THREE.BoxGeometry(.42,.18,.22),new THREE.MeshBasicMaterial({color:0xff2538}));redLamp.position.set(-.35,1.8,-.2);police.add(redLamp);
+ const blueLamp=new THREE.Mesh(new THREE.BoxGeometry(.42,.18,.22),new THREE.MeshBasicMaterial({color:0x258bff}));blueLamp.position.set(.35,1.8,-.2);police.add(blueLamp);
+ police.position.set(-18,0,-35);
+ function near(a,b,r){return Math.hypot(a.x-b.x,a.z-b.z)<r}
+ function beginJob(type){job=type;jobStage=0;passenger.visible=type==='taxi';jobMarker.position.set(pickupPos.x,.35,pickupPos.z);jobMarker.visible=true;jobEl.textContent=type==='taxi'?'مسافر را از نشان سبز سوار کن (E).':'بسته را از نشان سبز بردار (E).';}
+ document.querySelector('#taxi').onclick=()=>beginJob('taxi');
+ document.querySelector('#courier').onclick=()=>beginJob('courier');
+ document.querySelector('#chase').onclick=()=>{wanted=2;wantedTimer=45;policeActive=true;police.visible=true;jobEl.textContent='تعقیب تمرینی شروع شد؛ از محدوده دور شو و گرفتار نشو!';};
+ function finishJob(){cash+=job==='taxi'?350:220;moneyEl.textContent=String(cash);jobEl.textContent='ماموریت انجام شد! درآمد دریافت کردی.';job=null;jobStage=0;jobMarker.visible=false;passenger.visible=false;}
+\n let prev=performance.now();function animate(now){requestAnimationFrame(animate);const dt=Math.min(.033,(now-prev)/1000);prev=now;update(dt);renderer.render(scene,camera)}camera.position.set(0,5,20);camera.lookAt(0,0,0);requestAnimationFrame(animate);
  addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});
 }catch(err){console.error(err);document.querySelector('#start').style.display='grid';errorBox.textContent=String(err?.message||err)}
 </script></body></html>
