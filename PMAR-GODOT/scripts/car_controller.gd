@@ -43,6 +43,12 @@ func _physics_process(delta: float) -> void:
 	_update_wheels(delta)
 
 func _build_car() -> void:
+	var collision := CollisionShape3D.new()
+	var collision_box := BoxShape3D.new()
+	collision_box.size = Vector3(2.0, 1.15, 4.25)
+	collision.shape = collision_box
+	collision.position = Vector3(0, 0.78, 0)
+	add_child(collision)
 	var body_mat := _mat(Color(0.035, 0.22, 0.52), 0.22, 0.72)
 	var glass_mat := _mat(Color(0.035, 0.075, 0.095), 0.12, 0.48)
 	var rubber_mat := _mat(Color(0.012, 0.014, 0.016), 0.94, 0.0)
@@ -75,10 +81,11 @@ func _build_car() -> void:
 			wheel.add_child(trim)
 			wheel_nodes.append(wheel)
 	for x in [-0.68, 0.68]:
-		var lamp := _add_box(self, Vector3(0.42,0.12,0.07), Vector3(x,0.86,-2.19), _mat(Color(0.82,0.94,1.0),0.16,0.15))
-		lamp.material_override.emission_enabled = true
-		lamp.material_override.emission = Color(0.55,0.78,1.0)
-		lamp.material_override.emission_energy_multiplier = 1.3
+		var lamp_material := _mat(Color(0.82,0.94,1.0),0.16,0.15)
+		lamp_material.emission_enabled = true
+		lamp_material.emission = Color(0.55,0.78,1.0)
+		lamp_material.emission_energy_multiplier = 1.3
+		_add_box(self, Vector3(0.42,0.12,0.07), Vector3(x,0.86,-2.19), lamp_material)
 	_add_box(self, Vector3(0.42,0.1,0.07), Vector3(-0.68,0.83,2.19), _mat(Color(0.8,0.025,0.018),0.25,0.1))
 	_add_box(self, Vector3(0.42,0.1,0.07), Vector3(0.68,0.83,2.19), _mat(Color(0.8,0.025,0.018),0.25,0.1))
 
