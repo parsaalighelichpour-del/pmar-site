@@ -33,7 +33,6 @@ func _setup_environment() -> void:
 	env.tonemap_exposure = 1.0
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_energy = 0.7
-	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.ssr_enabled = true
 	env.ssil_enabled = true
 	env.volumetric_fog_enabled = true
