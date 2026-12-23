@@ -50,6 +50,15 @@ func _setup_environment() -> void:
 
 func _build_world() -> void:
 	var ground_mat := _mat(Color(0.16,0.22,0.18),0.96,0.0)
+	var ground_body := StaticBody3D.new()
+	ground_body.name = "TerrainCollision"
+	var ground_shape := CollisionShape3D.new()
+	var ground_box := BoxShape3D.new()
+	ground_box.size = Vector3(900,1,900)
+	ground_shape.shape = ground_box
+	ground_shape.position = Vector3(0,-0.65,0)
+	ground_body.add_child(ground_shape)
+	add_child(ground_body)
 	var ground := _box(Vector3(900,1,900),Vector3(0,-0.65,0),ground_mat)
 	ground.name = "TerrainBase"
 	# Broad avenues and smaller cross streets
