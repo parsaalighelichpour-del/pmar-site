@@ -44,7 +44,8 @@ try{
  const M=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
  const box=(w,h,d,mat,x,y,z,parent=scene)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);o.castShadow=false;o.receiveShadow=false;parent.add(o);return o};
  // Vehicle glass material is declared with the BMW body below.
- const solidColliders=[];\n const groundMat=M(0x596c57,.98);const floor=new THREE.Mesh(new THREE.PlaneGeometry(1500,1500),groundMat);floor.rotation.x=-Math.PI/2;floor.position.y=-.32;scene.add(floor);
+ const solidColliders=[];
+ const groundMat=M(0x596c57,.98);const floor=new THREE.Mesh(new THREE.PlaneGeometry(1500,1500),groundMat);floor.rotation.x=-Math.PI/2;floor.position.y=-.32;scene.add(floor);
  // Real modular city map: CC0 GLB road, building, service and vegetation assets.
  // Tiles are 2x2 meters in the source kit; scale 18 creates 36m city blocks.
  (async()=>{
