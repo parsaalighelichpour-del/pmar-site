@@ -192,8 +192,8 @@ try{
  const limb=(r1,r2,len,mat,x,y,z)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,len,12),mat);o.position.set(x,y,z);o.castShadow=true;player.add(o);return o};
  sphere(.19,skin,0,1.66,0);const torso=limb(.25,.32,.65,shirt,0,1.12,0);
  for(const side of [-1,1]){limb(.105,.12,.58,shirt,side*.34,1.12,0);sphere(.11,skin,side*.34,.79,0);limb(.13,.16,.68,pants,side*.14,.48,0);box(.29,.13,.43,shoe,side*.14,.12,-.06,player)}
- player.position.set(3.2,0,8);player.visible=true;
- let inCar=false,playerYaw=0,walkPhase=0,lastE=false;
+ player.position.set(3.2,0,8);player.visible=false;
+ let inCar=true,playerYaw=0,walkPhase=0,lastE=false;
  let speed=0,heading=0,steer=0,camYaw=0,camPitch=.22,drag=false,lastX=0,lastY=0;const keys={};
  addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()});
  addEventListener('keyup',e=>keys[e.code]=false);
