@@ -50,25 +50,24 @@ try{
    const loader=new GLTFLoader();
    const base='https://cdn.jsdelivr.net/gh/kayquer/kit-cidade-lowpoly@main/models/';
    const load=path=>new Promise((resolve,reject)=>loader.load(base+path,g=>resolve(g.scene),undefined,reject));
-   const [straight,cross,avenue,crosswalk,tower,office,station,shop,hotel,market,school,hospital,mall,treeModel,streetLamp]=await Promise.all([
-    load('ruas/asfalto_reta.glb'),load('ruas/asfalto_cruzamento.glb'),load('ruas/avenida_canteiro.glb'),load('ruas/asfalto_faixa_pedestre.glb'),
+   const [straight,cross,avenue,tower,office,station,shop,treeModel,streetLamp]=await Promise.all([
+    load('ruas/asfalto_reta.glb'),load('ruas/asfalto_cruzamento.glb'),load('ruas/avenida_canteiro.glb'),
     load('residencial/predio_alto.glb'),load('comercial/escritorio.glb'),load('comercial/posto_combustivel.glb'),
-    load('comercial/restaurante.glb'),load('comercial/hotel.glb'),load('comercial/mercado.glb'),load('publicos/escola.glb'),load('publicos/hospital.glb'),load('comercial/shopping.glb'),
-    load('vegetacao/ipe_amarelo.glb'),load('mobiliario/poste_luz.glb')
+    load('comercial/restaurante.glb'),load('vegetacao/ipe_amarelo.glb'),load('mobiliario/poste_luz.glb')
    ]);
    const tileScale=18, roadRoot=new THREE.Group();scene.add(roadRoot);
    const addTile=(src,x,z,rot=0)=>{const m=src.clone(true);m.position.set(x,0,z);m.rotation.y=rot;m.scale.setScalar(tileScale);roadRoot.add(m);return m};
    const roads=[-180,0,180], positions=[];for(let p=-270;p<=270;p+=36)positions.push(p);
    for(const x of roads)for(const z of positions){
     if(roads.some(v=>Math.abs(v-z)<.1))continue;
-    addTile(x===0?avenue:(x===-180&&Math.abs(z)%144===0?crosswalk:straight),x,z,0);
+    addTile(x===0?avenue:straight,x,z,0);
    }
    for(const z of roads)for(const x of positions){
     if(roads.some(v=>Math.abs(v-x)<.1))continue;
     addTile(z===0?avenue:straight,x,z,Math.PI/2);
    }
    for(const x of roads)for(const z of roads)addTile(cross,x,z,0);
-   const buildingModels=[tower,office,shop,hotel,market,school,hospital,mall];
+   const buildingModels=[tower,office,shop];
    let lot=0;
    for(const x of [-270,-90,90,270])for(const z of [-270,-90,90,270]){
     const src=buildingModels[lot%buildingModels.length],a=src.clone(true);
