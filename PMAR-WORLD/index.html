@@ -60,16 +60,13 @@ try{
    const roads=[-180,0,180], positions=[];for(let p=-270;p<=270;p+=36)positions.push(p);
    for(const x of roads)for(const z of positions){
     if(roads.some(v=>Math.abs(v-z)<.1))continue;
-    addTile(straight,x,z,0);
+    addTile(x===0?avenue:straight,x,z,0);
    }
    for(const z of roads)for(const x of positions){
     if(roads.some(v=>Math.abs(v-x)<.1))continue;
-    addTile(straight,x,z,Math.PI/2);
+    addTile(z===0?avenue:straight,x,z,Math.PI/2);
    }
    for(const x of roads)for(const z of roads)addTile(cross,x,z,0);
-   // A landscaped boulevard runs through the center, with real 3D medians.
-   for(let z=-270;z<=270;z+=36)if(Math.abs(z)>18)addTile(avenue,0,z,0);
-   for(let x=-270;x<=270;x+=36)if(Math.abs(x)>18)addTile(avenue,x,0,Math.PI/2);
    const buildingModels=[tower,office,shop];
    let lot=0;
    for(const x of [-270,-90,90,270])for(const z of [-270,-90,90,270]){
