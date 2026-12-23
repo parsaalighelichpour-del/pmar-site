@@ -16,7 +16,8 @@ button{border:0;border-radius:12px;padding:13px 28px;background:linear-gradient(
 <div id="brand" class="p">PMAR WORLD · CITY DRIVE</div>
 <div id="speedbox" class="p">سرعت<br><span id="speed">000</span> <small>KM/H</small><br><span id="gear">دنده: N</span></div>
 <div id="help" class="p">WASD حرکت / رانندگی · E ورود یا خروج از ماشین<br>Space ترمز دستی · R روشن/خاموش کردن باران · کشیدن ماوس: دوربین</div>
-<div id="mission" class="p">آزادی در شهر<br><span style="color:#8ce5ef">شهر را کشف کن</span></div></div>\n<div id="career"><div class="p"><div>💰 موجودی: <span id="money">۱۰۰۰</span> $</div><div>🚨 وضعیت پلیس: <span id="wanted">☆☆☆☆☆</span></div><div id="jobtext">شغلی انتخاب کن و درآمد داشته باش.</div><button id="taxi">شروع شغل تاکسی</button><button id="courier">شروع شغل پیک</button><button id="chase">تمرین تعقیب پلیس</button></div></div>
+<div id="mission" class="p">آزادی در شهر<br><span style="color:#8ce5ef">شهر را کشف کن</span></div></div>
+<div style="position:fixed;bottom:4px;right:8px;z-index:2;color:#ffffff99;font:10px Tahoma;pointer-events:none">BMW M4 Competition model: SRT Performance · CC BY 4.0</div>\n<div id="career"><div class="p"><div>💰 موجودی: <span id="money">۱۰۰۰</span> $</div><div>🚨 وضعیت پلیس: <span id="wanted">☆☆☆☆☆</span></div><div id="jobtext">شغلی انتخاب کن و درآمد داشته باش.</div><button id="taxi">شروع شغل تاکسی</button><button id="courier">شروع شغل پیک</button><button id="chase">تمرین تعقیب پلیس</button></div></div>
 <div id="start"><div class="card"><h1>PMAR WORLD</h1><p>نسخهٔ رانندگی سه‌بعدی<br>برای شروع وارد شهر شو.</p><button id="play">شروع رانندگی</button><p id="error"></p></div></div>
 <script type="module">
 const errorBox=document.querySelector('#error');
@@ -112,6 +113,38 @@ try{
 
  for(const x of [-.72,.72]){const h=new THREE.Mesh(new THREE.BoxGeometry(.48,.16,.08),new THREE.MeshBasicMaterial({color:0xd9f4ff}));h.position.set(x,.95,-2.29);car.add(h);const t=new THREE.Mesh(new THREE.BoxGeometry(.5,.15,.08),new THREE.MeshBasicMaterial({color:0xff3024}));t.position.set(x,.95,2.29);car.add(t)}
  car.position.set(0,0,8);
+
+ // Load a real BMW M4 Competition GLB model (CC BY 4.0; attribution below)
+ // Keep the existing car root so driving physics, camera, and missions remain connected.
+ (async()=>{
+  try{
+   const {GLTFLoader}=await import('https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js?bundle');
+   const loader=new GLTFLoader();
+   loader.load('https://raw.githubusercontent.com/coopercodes/bmwGLB/main/bmw_m4_competition_m_package.glb',gltf=>{
+    const model=gltf.scene;
+    model.updateMatrixWorld(true);
+    const bounds=new THREE.Box3().setFromObject(model);
+    const size=bounds.getSize(new THREE.Vector3());
+    const center=bounds.getCenter(new THREE.Vector3());
+    // Normalize the imported asset to a realistic ~4.7 m car length.
+    const longest=Math.max(size.x,size.z);
+    const scale=4.7/Math.max(longest,.001);
+    model.scale.setScalar(scale);
+    model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+    model.updateMatrixWorld(true);
+    // If the source model is longer along X, rotate it to face the game's -Z direction.
+    if(size.x>size.z){model.rotation.y=Math.PI/2;model.position.set(0,-bounds.min.y*scale,0)}
+    model.traverse(o=>{
+     if(o.isMesh){o.castShadow=true;o.receiveShadow=true;
+      if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){if(m.roughness!==undefined)m.roughness=Math.min(m.roughness,.72);if(m.metalness!==undefined)m.metalness=Math.max(m.metalness,.12)}}}
+    });
+    car.clear();
+    car.add(model);
+    console.info('PMAR: BMW M4 GLB loaded',size);
+   },undefined,err=>{console.warn('BMW model could not load; keeping procedural car.',err)});
+  }catch(err){console.warn('BMW GLB loader unavailable; keeping procedural car.',err)}
+ })();
+
  // Playable third-person character and vehicle enter/exit
  const player=new THREE.Group();scene.add(player);
  const skin=M(0xc58f6b,.8),shirt=M(0x263e58,.72),pants=M(0x20252c,.85),shoe=M(0x111416,.65);
