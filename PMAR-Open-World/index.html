@@ -111,6 +111,51 @@ for(const x of [-1.08,1.08])for(const z of [-1.48,1.48]){const pivot=new THREE.G
 const under=box(car,1.7,.1,3.3,dark,0,.58,0);under.castShadow=false;
 car.position.set(0,0,0);
 const headLights=[];for(const s of [-1,1]){const l=new THREE.SpotLight(0xdceeff,0,95,Math.PI/7,.4,1.3);l.position.set(s*.65,1.25,-2.2);l.target.position.set(s*.7,.4,-30);car.add(l,l.target);headLights.push(l)}
+// Parked traffic fleet inspired by the uploaded reference: varied compact sedans and hatchbacks.
+const parkedFleet=[];
+const fleetPaints=[0xe8e8e2,0x15191d,0x69747b,0xb8bec0,0x343b40,0xd7d8d2,0x777d80,0xf0f0eb];
+const fleetGlass=mat(0x172b36,.24,.25),fleetRubber=mat(0x101214,.92),fleetTrim=mat(0x343a3e,.55,.35);
+function makeParkedCar(color=0xdedede,style=0){
+ const g=new THREE.Group(),bodyMat=new THREE.MeshPhysicalMaterial({color,metalness:.48,roughness:.34,clearcoat:.65});
+ const length=style===1?3.5:4.05,width=style===2?1.82:1.9;
+ box(g,width,.48,length,bodyMat,0,.78,0);
+ box(g,width*.94,.13,length*.28,bodyMat,0,1.04,-length*.34);
+ box(g,width*.92,.17,length*.23,bodyMat,0,1.02,length*.35);
+ const cabLen=style===1?1.72:1.98,cabH=style===1?.62:.7;
+ const cab=box(g,width*.78,cabH,cabLen,fleetGlass,0,1.38,style===1?.02:-.02);cab.rotation.x=style===1?-.025:-.06;
+ box(g,width*.7,.11,cabLen*.46,bodyMat,0,1.74,0);
+ // Hood/rear highlights and bumpers
+ box(g,width*.92,.13,.12,fleetTrim,0,.62,-length/2);
+ box(g,width*.92,.13,.12,fleetTrim,0,.62,length/2);
+ const lampMat=new THREE.MeshStandardMaterial({color:0xfff1d5,emissive:0x55452a,emissiveIntensity:.3});
+ const tailMat=new THREE.MeshStandardMaterial({color:0xb51d24,emissive:0x360609});
+ for(const s of [-1,1]){
+  box(g,.38,.12,.08,lampMat,s*.59,.87,-length/2-.025);
+  box(g,.34,.14,.08,tailMat,s*.62,.88,length/2+.025);
+  box(g,.08,.12,length*.55,fleetTrim,s*(width/2-.02),.72,0);
+ }
+ for(const x of [-width*.52,width*.52])for(const z of [-length*.31,length*.31]){
+  const tire=mesh(new THREE.CylinderGeometry(.34,.34,.22,16),fleetRubber,g);tire.rotation.z=Math.PI/2;tire.position.set(x,.43,z);
+  const rim=mesh(new THREE.CylinderGeometry(.19,.19,.235,12),chrome,g);rim.rotation.z=Math.PI/2;rim.position.set(x,.43,z);
+ }
+ g.userData.style=style;return g;
+}
+function parkCar(x,z,rot,colorIndex,style=0){
+ const v=makeParkedCar(fleetPaints[colorIndex%fleetPaints.length],style);
+ v.position.set(x,0,z);v.rotation.y=rot;scene.add(v);parkedFleet.push(v);
+}
+// Small parking bays and roadside pull-offs around the city.
+const parkingSpots=[
+ [-48,-27,Math.PI/2,0,1],[-48,-33,Math.PI/2,1,0],[-48,-39,Math.PI/2,2,2],
+ [52,31,-Math.PI/2,3,1],[52,37,-Math.PI/2,4,0],[52,43,-Math.PI/2,5,1],
+ [-120,46,0,6,0],[-126,46,0,7,2],
+ [155,-48,Math.PI,1,1],[161,-48,Math.PI,3,0],[167,-48,Math.PI,0,2],
+ [-245,-95,Math.PI/2,2,0],[-245,-101,Math.PI/2,4,1],
+ [275,185,-Math.PI/2,5,0],[275,191,-Math.PI/2,1,2],
+ [-365,355,.5,6,1],[ -371,360,.5,0,0]
+];
+parkingSpots.forEach(p=>parkCar(...p));
+
 // City park and a few small landmark structures.
 for(let i=0;i<42;i++){const x=300+Math.sin(i*3.1)*90,z=-180+Math.cos(i*2.7)*80;tree(x,z,1.05)}
 const plaza=mesh(new THREE.CylinderGeometry(23,23,.3,48),mat(0x87918c),scene);plaza.position.set(-170,.03,-170);
