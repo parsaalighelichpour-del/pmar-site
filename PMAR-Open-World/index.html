@@ -53,15 +53,19 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 
 const canvas=document.querySelector('#game');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWidth,innerHeight);
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
+renderer.info.autoReset=true;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bb8cb);scene.fog=new THREE.FogExp2(0x9bb8cb,.00085);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,2200);
 const hemi=new THREE.HemisphereLight(0xdceeff,0x354c3c,1.65);scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xffe6c1,2.4);sun.position.set(-180,260,120);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-180;sun.shadow.camera.right=180;sun.shadow.camera.top=180;sun.shadow.camera.bottom=-180;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffe6c1,2.4);sun.position.set(-180,260,120);sun.castShadow=true;sun.shadow.mapSize.set(3072,3072);sun.shadow.camera.left=-180;sun.shadow.camera.right=180;sun.shadow.camera.top=180;sun.shadow.camera.bottom=-180;scene.add(sun);
 const mat=(color,rough=.8,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
-const asphalt=mat(0x252a30,.96),lineMat=mat(0xe4dfc9,.8),grass=mat(0x52694c),concrete=mat(0x777e81),glass=mat(0x142b3a,.19,.35);
+function makeNoiseTexture(base, speckle, repeatX=18, repeatY=18){const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,512,512);let seed=1937;for(let i=0;i<18000;i++){seed=(seed*1664525+1013904223)>>>0;const px=seed%512;seed=(seed*1664525+1013904223)>>>0;const py=seed%512;const a=.035+(seed%100)/1800;x.fillStyle='rgba('+speckle+','+a+')';x.fillRect(px,py,1+(seed%3),1+(seed%2));}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeatX,repeatY);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t;}
+const asphalt=new THREE.MeshStandardMaterial({color:0xffffff,map:makeNoiseTexture('#292d32','190,198,205',26,26),roughness:.96});
+const grass=new THREE.MeshStandardMaterial({color:0xffffff,map:makeNoiseTexture('#52694c','150,170,135',35,35),roughness:1});
+const lineMat=mat(0xe4dfc9,.8),concrete=mat(0x777e81),glass=mat(0x142b3a,.16,.42);
 const cityMats=[0x8c989e,0xb5a58f,0x657783,0xc0b9a7,0x7d858a,0x9a8d83].map(c=>mat(c));
 const trunk=mat(0x59402c),leafMats=[0x315e43,0x3c704a,0x466e43].map(c=>mat(c));
 function mesh(geo,material,parent=scene){const o=new THREE.Mesh(geo,material);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
@@ -92,9 +96,12 @@ const mountainCurve=new THREE.CatmullRomCurve3(mountainPts);const roadGeo=new TH
 for(let i=0;i<=220;i+=7){const p=mountainCurve.getPoint(i/220);const d=box(scene,.8,.04,1.8,lineMat,p.x,.07,p.z);d.rotation.y=-Math.atan2(mountainCurve.getTangent(i/220).z,mountainCurve.getTangent(i/220).x)}
 // BMW M4-inspired detailed sports coupe, using original geometry and no manufacturer badge.
 const car=new THREE.Group();scene.add(car);
-const paint=new THREE.MeshPhysicalMaterial({color:0x087fc5,metalness:.78,roughness:.22,clearcoat:1,clearcoatRoughness:.1});
+const paint=new THREE.MeshPhysicalMaterial({color:0x087fc5,metalness:.82,roughness:.19,clearcoat:1,clearcoatRoughness:.07,envMapIntensity:1.25});
 const dark=mat(0x10171c,.22,.35),rubber=mat(0x101113,.9),chrome=mat(0xaab8c2,.24,.8),red= new THREE.MeshStandardMaterial({color:0xff152a,emissive:0x7d0610,emissiveIntensity:1.1});
 box(car,2.08,.48,4.55,paint,0,1.03,0);
+// Sculpted side skirts, wheel-arch lips and lower aerodynamic details.
+for(const side of [-1,1]){box(car,.075,.16,3.55,chrome,side*1.045,.72,-.02);box(car,.12,.12,1.05,paint,side*.99,1.13,-1.48);box(car,.12,.12,.92,paint,side*.99,1.13,1.65);}
+box(car,1.55,.09,.16,dark,0,.72,-2.31);box(car,1.55,.09,.16,dark,0,.72,2.31);
 const hood=box(car,2.02,.16,1.3,paint,0,1.32,-1.47);hood.rotation.x=-.025;
 const rear=box(car,1.98,.2,.9,paint,0,1.29,1.72);
 const cabin=box(car,1.67,.76,2.05,glass,0,1.78,.05);cabin.rotation.x=-.04;
@@ -163,7 +170,10 @@ const fountain=mesh(new THREE.CylinderGeometry(5,6,1.3,24),mat(0x9aa9aa));founta
 // Roadside signs
 function sign(x,z,label){const post=box(scene,.25,4,.25,concrete,x,2,z);const board=box(scene,7,2,.22,mat(0x14523e),x,4.1,z);const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#eafff3';ctx.font='bold 54px Arial';ctx.textAlign='center';ctx.fillText(label,256,82);const tex=new THREE.CanvasTexture(c);const face=mesh(new THREE.PlaneGeometry(6.7,1.65),new THREE.MeshBasicMaterial({map:tex,transparent:true}));face.position.set(x,4.1,z-.13)}
 sign(100,24,'CITY CENTRE');sign(-320,360,'MOUNTAIN ROUTE');sign(320,-330,'HIGHWAY');
-let speed=0,steer=0,started=false,camMode=0,lightsOn=false,night=false,elapsed=0,toastTimer=0;
+let speed=0,steer=0,started=false,camMode=0,lightsOn=false,night=false,elapsed=0,toastTimer=0,lastCollision=-10;
+let previousCarPosition=new THREE.Vector3();
+function roadGripAt(x,z){const gx=Math.abs(x-Math.round(x/78)*78),gz=Math.abs(z-Math.round(z/78)*78);if(gx<13||gz<13)return true;if(Math.abs(x-z)<20&&Math.abs(x+z)<1010)return true;let best=1e9;for(let i=0;i<=80;i+=2){const p=mountainCurve.getPoint(i/80);best=Math.min(best,Math.hypot(x-p.x,z-p.z));}return best<11;}
+function resolveParkedCarCollisions(){for(const other of parkedFleet){const dx=car.position.x-other.position.x,dz=car.position.z-other.position.z;if(Math.abs(dx)>4.2||Math.abs(dz)>4.2)continue;if(dx*dx+dz*dz<10.5){car.position.copy(previousCarPosition);speed*=-.18;if(elapsed-lastCollision>1.1){toast('برخورد با خودروی پارک‌شده');lastCollision=elapsed;}return true;}}return false;}
 const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase()))e.preventDefault();if(e.repeat)return;if(e.key.toLowerCase()==='c')changeCamera();if(e.key.toLowerCase()==='l')toggleLights();if(e.key.toLowerCase()==='r')resetCar()});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 function toast(msg){const t=document.querySelector('#toast');t.textContent=msg;t.style.opacity=1;toastTimer=2.2}
@@ -183,7 +193,11 @@ if(throttle)speed+=27*dt;else if(brake)speed-=39*dt;else speed*=Math.pow(.985,dt
 if(hand)speed*=Math.pow(.91,dt*60);speed=THREE.MathUtils.clamp(speed,-15,max);
 const target=(left?1:0)-(right?1:0);steer=THREE.MathUtils.damp(steer,target,7,dt);
 const grip=hand?.72:1;car.rotation.y+=steer*dt*(.35+Math.min(Math.abs(speed)/22,1.5))*(speed>=0?1:-1)*grip;
+previousCarPosition.copy(car.position);
 car.position.x-=Math.sin(car.rotation.y)*speed*dt;car.position.z-=Math.cos(car.rotation.y)*speed*dt;
+resolveParkedCarCollisions();
+if(!roadGripAt(car.position.x,car.position.z)){speed*=Math.pow(.965,dt*60);}
+car.position.x=THREE.MathUtils.clamp(car.position.x,-850,850);car.position.z=THREE.MathUtils.clamp(car.position.z,-850,850);
 wheels.forEach(w=>{if(w.front)w.pivot.rotation.y=steer*.42;w.tire.rotation.x-=speed*dt*1.8});
 const km=Math.round(Math.abs(speed)*3.6);document.querySelector('#speed').textContent=String(km).padStart(3,'0');document.querySelector('#gear').textContent=(speed<-.5?'R':speed<.5?'N':'D')+' · '+(boost?'BOOST':'SPORT');
 document.querySelector('#area').textContent=getArea();document.querySelector('#clock').textContent=(night?'شب':'روز')+' · '+String(12+Math.floor(elapsed/7)%12).padStart(2,'0')+':'+String(Math.floor(elapsed*8)%60).padStart(2,'0');
@@ -192,7 +206,7 @@ updateDayNight(dt);if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)document.que
 mapTick+=dt;if(mapTick>.12){drawMap();mapTick=0}}
 let offset;if(camMode===0)offset=new THREE.Vector3(0,5.4,10.8);else if(camMode===1)offset=new THREE.Vector3(0,3.2,6.2);else offset=new THREE.Vector3(0,2.15,-.3);offset.applyAxisAngle(new THREE.Vector3(0,1,0),car.rotation.y).add(car.position);camera.position.lerp(offset,1-Math.pow(.001,dt));const look=car.position.clone().add(new THREE.Vector3(0,camMode===2?1.8:1.3,0));look.add(new THREE.Vector3(-Math.sin(car.rotation.y)*8,0,-Math.cos(car.rotation.y)*8));camera.lookAt(look);renderer.render(scene,camera)}
 drawMap();requestAnimationFrame(animate);
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.75))});
 document.querySelector('#loading').textContent='جهان آماده است · برای اجرا روی شروع رانندگی بزن';
 </script>
 </body></html>
