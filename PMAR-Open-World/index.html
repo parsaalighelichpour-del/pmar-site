@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PMAR Open World</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;font-family:Tahoma,Arial;color:white}
+canvas{display:block;width:100%;height:100%}#hud{position:fixed;inset:12px;display:flex;justify-content:space-between;pointer-events:none}
+.panel{background:#101820d9;border:1px solid #ffffff35;border-radius:12px;padding:10px 14px;line-height:1.8}
+#mission{position:fixed;right:14px;bottom:14px}#help{position:fixed;left:14px;bottom:14px;font-size:12px}
+#start{position:fixed;inset:0;background:#07131eee;display:grid;place-items:center}
+.card{max-width:500px;margin:20px;padding:28px;border-radius:18px;background:#142b39;text-align:center;border:1px solid #ffffff44}
+button{background:#25c28e;border:0;border-radius:10px;padding:13px 28px;font-size:17px;font-weight:bold;cursor:pointer}
+</style></head>
+<body>
+<div id="hud"><div class="panel"><b>PMAR</b> · نسخه آزمایشی<br><span id="speed">سرعت: ۰ km/h</span></div><div class="panel">شهر مرکزی · آزادگردی</div></div>
+<div id="mission" class="panel">🎯 مأموریت: به حلقه سبز برس.</div>
+<div id="help" class="panel">W/S حرکت · A/D فرمان · Shift توربو · Space ترمز</div>
+<div id="start"><div class="card"><h1>PMAR — Open World</h1><p>نمونه اولیه سه‌بعدی جهان‌باز با شهر، خودرو و مأموریت ساده.</p><button id="play">شروع بازی</button><p>برای اجرا به اینترنت نیاز است.</p></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.toneMapping=THREE.ACESFilmicToneMapping;document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9db9ca);scene.fog=new THREE.Fog(0x9db9ca,100,430);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,900);
+scene.add(new THREE.HemisphereLight(0xdceeff,0x405044,2));
+const sun=new THREE.DirectionalLight(0xffedcf,2.2);sun.position.set(-80,130,60);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+const material=(c,r=.85)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+function box(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(900,900),material(0x526653));ground.rotation.x=-Math.PI/2;ground.position.y=-.1;scene.add(ground);
+const asphalt=material(0x252b30),mark=material(0xe4d9a8);
+for(let i=-4;i<=4;i++){let p=i*65;for(const rot of [0,1]){let road=new THREE.Mesh(new THREE.PlaneGeometry(900,18),asphalt);road.rotation.x=-Math.PI/2;if(rot)road.rotation.z=Math.PI/2;road.position.set(rot?p:0,.01,rot?0:p);scene.add(road)}}
+const facades=[0x8c969b,0xb6a58f,0x6d7f89,0xc0b9a7,0x777b83].map(material),glass=material(0x263e50,.3);
+for(let x=-4;x<=4;x++)for(let z=-4;z<=4;z++){let bx=x*65+(x%2?18:-18),bz=z*65+(z%2?18:-18);if(Math.abs(bx)<27||Math.abs(bz)<27)continue;let w=18+Math.random()*13,d=18+Math.random()*13,h=14+Math.random()*48;box(w,h,d,facades[Math.floor(Math.random()*facades.length)],bx,h/2,bz);for(let y=5;y<h-2;y+=5)for(let xx=-w/2+2;xx<w/2-1;xx+=4){let win=new THREE.Mesh(new THREE.BoxGeometry(1.7,2.2,.12),glass);win.position.set(bx+xx,y,bz+d/2+.08);scene.add(win)}}
+const trunk=material(0x59402c),leaves=material(0x2d6948);
+for(let i=0;i<100;i++){let x=(Math.random()-.5)*520,z=(Math.random()-.5)*520;if(Math.abs(x%65)<13||Math.abs(z%65)<13)continue;let t=new THREE.Mesh(new THREE.CylinderGeometry(.35,.5,3,7),trunk);t.position.set(x,1.5,z);scene.add(t);let crown=new THREE.Mesh(new THREE.SphereGeometry(2.5,8,7),leaves);crown.position.set(x,4,z);scene.add(crown)}
+const car=new THREE.Group();scene.add(car);
+let body=new THREE.Mesh(new THREE.BoxGeometry(2.2,.75,4.2),new THREE.MeshStandardMaterial({color:0x137fba,metalness:.55,roughness:.28}));body.position.y=.95;car.add(body);
+let cabin=new THREE.Mesh(new THREE.BoxGeometry(1.75,.8,2.05),material(0x172b38,.2));cabin.position.set(0,1.65,-.25);car.add(cabin);
+for(let x of [-1.12,1.12])for(let z of [-1.35,1.35]){let w=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.28,16),material(0x101215));w.rotation.z=Math.PI/2;w.position.set(x,.55,z);car.add(w)}
+const goal=new THREE.Mesh(new THREE.TorusGeometry(4,.35,12,48),new THREE.MeshStandardMaterial({color:0x32ff9a,emissive:0x0b8d4a}));goal.rotation.x=Math.PI/2;goal.position.set(82,.8,-82);scene.add(goal);
+let speed=0,done=false,started=false;const keys={};addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+document.querySelector('#play').onclick=()=>{started=true;document.querySelector('#start').remove()};
+let last=performance.now();function animate(now){let dt=Math.min((now-last)/1000,.04);last=now;if(started){speed+=(keys.w?26:keys.s?-32:0)*dt;speed*=Math.pow(keys[' ']?.90:.985,dt*60);speed=THREE.MathUtils.clamp(speed,-18,keys.shift?48:32);let turn=(keys.a?1:0)-(keys.d?1:0);car.rotation.y+=turn*dt*(.7+Math.abs(speed)*.035)*Math.sign(speed||1);car.position.x-=Math.sin(car.rotation.y)*speed*dt;car.position.z-=Math.cos(car.rotation.y)*speed*dt;document.querySelector('#speed').textContent='سرعت: '+Math.round(Math.abs(speed)*3.6)+' km/h';if(!done&&car.position.distanceTo(goal.position)<7){done=true;scene.remove(goal);document.querySelector('#mission').textContent='✅ مأموریت انجام شد!'}}let offset=new THREE.Vector3(0,6.5,13).applyAxisAngle(new THREE.Vector3(0,1,0),car.rotation.y).add(car.position);camera.position.lerp(offset,.09);camera.lookAt(car.position.x,1.2,car.position.z);renderer.render(scene,camera);requestAnimationFrame(animate)}requestAnimationFrame(animate);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
