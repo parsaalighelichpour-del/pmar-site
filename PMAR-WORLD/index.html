@@ -34,9 +34,9 @@ try{
  const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ab8c5);scene.fog=new THREE.FogExp2(0x9ab8c5,.00082);
  const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,1200);
  const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
- renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.4));renderer.shadowMap.enabled=false;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.3;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.useLegacyLights=false;renderer.physicallyCorrectLights=true;document.querySelector('#game').appendChild(renderer.domElement);
+ renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.45));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.3;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.useLegacyLights=false;renderer.physicallyCorrectLights=true;document.querySelector('#game').appendChild(renderer.domElement);
  scene.add(new THREE.HemisphereLight(0xdff3ff,0x59604f,1.9));const fillLight=new THREE.DirectionalLight(0xb7d8ff,.65);fillLight.position.set(80,45,-90);scene.add(fillLight);
- const sun=new THREE.DirectionalLight(0xffedcf,3);sun.position.set(-100,150,80);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);sun.shadow.bias=-0.00015;sun.shadow.normalBias=0.025;sun.shadow.radius=3;sun.shadow.camera.left=-160;sun.shadow.camera.right=160;sun.shadow.camera.top=160;sun.shadow.camera.bottom=-160;scene.add(sun);
+ const sun=new THREE.DirectionalLight(0xffedcf,3);sun.position.set(-100,150,80);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-0.00015;sun.shadow.normalBias=0.025;sun.shadow.radius=3;sun.shadow.camera.left=-160;sun.shadow.camera.right=160;sun.shadow.camera.top=160;sun.shadow.camera.bottom=-160;scene.add(sun);
  // Smooth day-to-night lighting cycle
  const skyDay=new THREE.Color(0x9ab8c5),skyNight=new THREE.Color(0x101b31),skyDusk=new THREE.Color(0xd58b68);let rainOn=false,lastRainKey=false,dayClock=0;
  // Rain particles (kept lightweight so toggling weather never crashes the frame loop).
@@ -45,7 +45,7 @@ try{
  const box=(w,h,d,mat,x,y,z,parent=scene)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);o.castShadow=false;o.receiveShadow=false;parent.add(o);return o};
  // Vehicle glass material is declared with the BMW body below.
  const solidColliders=[];
- const groundMat=M(0x596c57,.98);const floor=new THREE.Mesh(new THREE.PlaneGeometry(1500,1500),groundMat);floor.rotation.x=-Math.PI/2;floor.position.y=-.32;scene.add(floor);
+ const groundMat=M(0x596c57,.98);const floor=new THREE.Mesh(new THREE.PlaneGeometry(1500,1500),groundMat);floor.rotation.x=-Math.PI/2;floor.position.y=-.32;floor.receiveShadow=true;scene.add(floor);
  // Real modular city map: CC0 GLB road, building, service and vegetation assets.
  // Tiles are 2x2 meters in the source kit; scale 18 creates 36m city blocks.
  (async()=>{
@@ -76,16 +76,16 @@ try{
    for(const x of [-270,-90,90,270])for(const z of [-270,-90,90,270]){
     const src=buildingModels[lot%buildingModels.length],a=src.clone(true);
     a.scale.setScalar(18);a.position.set(x+(lot%2?25:-25),0,z+(lot%3?22:-22));scene.add(a);
-    const bounds=new THREE.Box3().setFromObject(a);if(Number.isFinite(bounds.min.x)&&Number.isFinite(bounds.max.x))solidColliders.push({minX:bounds.min.x,maxX:bounds.max.x,minZ:bounds.min.z,maxZ:bounds.max.z});
+    addBoxCollider(a,1.1);
     lot++;
     if(lot%4===0){const b=station.clone(true);b.scale.setScalar(14);b.position.set(x+(lot%2?-28:28),0,z+(lot%2?25:-25));scene.add(b);
-     const bounds=new THREE.Box3().setFromObject(b);if(Number.isFinite(bounds.min.x)&&Number.isFinite(bounds.max.x))solidColliders.push({minX:bounds.min.x,maxX:bounds.max.x,minZ:bounds.min.z,maxZ:bounds.max.z})}
+     addBoxCollider(b,1.1)}
    }
    for(let i=0;i<24;i++){
-    const t=treeModel.clone(true);t.scale.setScalar(7.5);const a=i/24*Math.PI*2;t.position.set(Math.cos(a)*235,0,Math.sin(a)*235);scene.add(t);
+    const t=treeModel.clone(true);t.scale.setScalar(7.5);const a=i/24*Math.PI*2;t.position.set(Math.cos(a)*235,0,Math.sin(a)*235);scene.add(t);addCircleCollider(t.position.x,t.position.z,2.4);
    }
    for(let i=0;i<20;i++){
-    const l=streetLamp.clone(true);l.scale.setScalar(8);l.position.set(i%2?18:-18,0,-270+i*28);scene.add(l);
+    const l=streetLamp.clone(true);l.scale.setScalar(8);l.position.set(i%2?18:-18,0,-270+i*28);scene.add(l);addCircleCollider(l.position.x,l.position.z,.55);
    }
    console.info('PMAR: CC0 modular 3D city map loaded');
   }catch(err){
@@ -93,7 +93,7 @@ try{
    const roadMat=M(0x30383d,.9),blockMat=M(0x89969a,.85);
    for(const x of [-180,0,180])box(24,.12,600,roadMat,x,-.1,0);
    for(const z of [-180,0,180])box(600,.12,24,roadMat,0,-.09,z);
-   for(const x of [-270,-90,90,270])for(const z of [-270,-90,90,270]){box(28,35,28,blockMat,x,17.5,z);solidColliders.push({minX:x-14,maxX:x+14,minZ:z-14,maxZ:z+14})};
+   for(const x of [-270,-90,90,270])for(const z of [-270,-90,90,270]){box(28,35,28,blockMat,x,17.5,z);solidColliders.push({minX:x-14.8,maxX:x+14.8,minZ:z-14.8,maxZ:z+14.8})};
   }
  })();
  const car=new THREE.Group();scene.add(car);
@@ -200,8 +200,19 @@ try{
  renderer.domElement.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY});addEventListener('pointerup',()=>drag=false);
  addEventListener('pointermove',e=>{if(drag){camYaw-=(e.clientX-lastX)*.004;camPitch=Math.max(-.05,Math.min(.7,camPitch+(e.clientY-lastY)*.003));lastX=e.clientX;lastY=e.clientY}});
  document.querySelector('#play').onclick=()=>{document.querySelector('#start').style.display='none'};
+ function addBoxCollider(object,padding=0.65){
+  object.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(object);
+  if(Number.isFinite(bounds.min.x)&&Number.isFinite(bounds.max.x)){
+   solidColliders.push({minX:bounds.min.x-padding,maxX:bounds.max.x+padding,minZ:bounds.min.z-padding,maxZ:bounds.max.z+padding});
+  }
+ }
+ function addCircleCollider(x,z,r){solidColliders.push({x,z,r,circle:true})}
  function blockedAt(x,z,radius){
+  // Keep the playable characters on the road plane and out of solid city objects.
+  if(Math.abs(x)>620||Math.abs(z)>620)return true;
   for(const b of solidColliders){
+   if(b.circle){const dx=x-b.x,dz=z-b.z;if(dx*dx+dz*dz<(radius+b.r)*(radius+b.r))return true;continue;}
    const qx=Math.max(b.minX,Math.min(x,b.maxX)),qz=Math.max(b.minZ,Math.min(z,b.maxZ));
    const dx=x-qx,dz=z-qz;if(dx*dx+dz*dz<radius*radius)return true;
   }
@@ -220,13 +231,16 @@ try{
    if(gas)speed+=24*dt;if(brake)speed-=30*dt;if(!gas&&!brake)speed*=Math.pow(.985,dt*60);if(keys.Space)speed*=Math.pow(.92,dt*60);speed=Math.max(-14,Math.min(58,speed));
    const input=(left?1:0)-(right?1:0);steer+=(input-steer)*Math.min(1,dt*5);heading+=steer*(speed/58)*1.55*dt;car.rotation.y=heading;
    const nextX=car.position.x-Math.sin(heading)*speed*dt,nextZ=car.position.z-Math.cos(heading)*speed*dt;
-   if(!blockedAt(nextX,nextZ,2.15)){car.position.x=nextX;car.position.z=nextZ}
-   else speed=0;
+   // Axis-separated collision lets the car slide along walls instead of clipping through them.
+   if(!blockedAt(nextX,car.position.z,2.35))car.position.x=nextX;else speed=0;
+   if(!blockedAt(car.position.x,nextZ,2.35))car.position.z=nextZ;else speed=0;
+   car.position.y=0;
   }else{
    const ix=(right?1:0)-(left?1:0),iz=(gas?1:0)-(brake?1:0);const moving=Math.hypot(ix,iz)>0;
    if(moving){const len=Math.hypot(ix,iz),vx=ix/len,vz=iz/len;playerYaw=Math.atan2(-vx,-vz)+camYaw;const nextX=player.position.x+(-Math.sin(playerYaw))*5.8*dt,nextZ=player.position.z+(-Math.cos(playerYaw))*5.8*dt;
-    if(!blockedAt(nextX,nextZ,.55)){player.position.x=nextX;player.position.z=nextZ}
-    walkPhase+=dt*10}else walkPhase=0;
+    if(!blockedAt(nextX,player.position.z,.65))player.position.x=nextX;
+    if(!blockedAt(player.position.x,nextZ,.65))player.position.z=nextZ;
+    player.position.y=0;walkPhase+=dt*10}else walkPhase=0;
    player.rotation.y=playerYaw;player.position.x=Math.max(-580,Math.min(580,player.position.x));player.position.z=Math.max(-580,Math.min(580,player.position.z));
    player.children.forEach((o,i)=>{if(i>=4)o.rotation.x=moving?Math.sin(walkPhase+(i%2)*Math.PI)*.45:0});
   }
@@ -263,8 +277,9 @@ try{
 
 
  // Improve material response and shadow stability while retaining browser performance
- sun.castShadow=false;
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.1));
+ sun.castShadow=true;
+ // Ground plane is the walkable surface; lock character roots to it.
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.45));
 
  let prev=performance.now();function animate(now){requestAnimationFrame(animate);const dt=Math.min(.033,(now-prev)/1000);prev=now;update(dt);renderer.render(scene,camera)}camera.position.set(0,5,20);camera.lookAt(0,0,0);requestAnimationFrame(animate);
  addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.4))});
