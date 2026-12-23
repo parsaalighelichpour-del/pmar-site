@@ -31,13 +31,13 @@ try{
  const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ab8c5);scene.fog=new THREE.Fog(0x9ab8c5,180,850);
  const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,1200);
  const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
- renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.querySelector('#game').appendChild(renderer.domElement);
+ renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.useLegacyLights=false;document.querySelector('#game').appendChild(renderer.domElement);
  scene.add(new THREE.HemisphereLight(0xdff3ff,0x59604f,1.5));
- const sun=new THREE.DirectionalLight(0xffedcf,3);sun.position.set(-100,150,80);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-160;sun.shadow.camera.right=160;sun.shadow.camera.top=160;sun.shadow.camera.bottom=-160;scene.add(sun);
+ const sun=new THREE.DirectionalLight(0xffedcf,3);sun.position.set(-100,150,80);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);sun.shadow.bias=-0.00015;sun.shadow.normalBias=0.025;sun.shadow.radius=3;sun.shadow.camera.left=-160;sun.shadow.camera.right=160;sun.shadow.camera.top=160;sun.shadow.camera.bottom=-160;scene.add(sun);
  const M=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
- const asphalt=M(0x292f33,.95),line=M(0xe4e8e8,.35),sidewalk=M(0xaaa99e),green=M(0x66765e);
+ const asphalt=M(0x20272c,.92),line=M(0xe4e8e8,.35),sidewalk=M(0xb7b8b2,.9),green=M(0x536d50,.98);
  const box=(w,h,d,mat,x,y,z,parent=scene)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o};
- const floor=new THREE.Mesh(new THREE.PlaneGeometry(1400,1400),green);floor.rotation.x=-Math.PI/2;floor.position.y=-.12;floor.receiveShadow=true;scene.add(floor);
+ const groundCanvas=document.createElement('canvas');groundCanvas.width=groundCanvas.height=512;const gx=groundCanvas.getContext('2d');gx.fillStyle='#536d50';gx.fillRect(0,0,512,512);for(let i=0;i<18000;i++){const v=65+Math.random()*65;gx.fillStyle='rgba('+v+','+(v+12)+','+(v-12)+','+(Math.random()*.22)+')';gx.fillRect(Math.random()*512,Math.random()*512,1+Math.random()*3,1+Math.random()*3)}const groundTex=new THREE.CanvasTexture(groundCanvas);groundTex.wrapS=groundTex.wrapT=THREE.RepeatWrapping;groundTex.repeat.set(28,28);groundTex.colorSpace=THREE.SRGBColorSpace;green.map=groundTex;green.needsUpdate=true;const floor=new THREE.Mesh(new THREE.PlaneGeometry(1400,1400),green);floor.rotation.x=-Math.PI/2;floor.position.y=-.12;floor.receiveShadow=true;scene.add(floor);
  function road(x,z,w,d){box(w,.16,d,asphalt,x,-.02,z);if(w>d){for(let a=x-w/2+5;a<x+w/2-3;a+=12)box(.18,.025,2.6,line,a,.08,z)}else{for(let a=z-d/2+5;a<z+d/2-3;a+=12)box(2.6,.025,.18,line,x,.08,a)}}
  road(0,0,30,1200);road(0,0,1200,30);
  for(let k=-4;k<=4;k++){if(k){road(k*115,0,14,1200);road(0,k*115,1200,14)}}
@@ -55,7 +55,7 @@ try{
  const car=new THREE.Group();scene.add(car);
  const body=new THREE.MeshPhysicalMaterial({color:0x174d70,metalness:.82,roughness:.22,clearcoat:1,clearcoatRoughness:.12});
  const glass=new THREE.MeshPhysicalMaterial({color:0x183a4a,metalness:.65,roughness:.16,transparent:true,opacity:.88});
- box(2.18,.62,4.55,body,0,.83,0,car);box(1.95,.58,2.25,body,0,1.37,-.15,car);box(1.72,.72,1.9,glass,0,1.68,-.2,car);
+ box(2.18,.62,4.55,body,0,.83,0,car);box(1.95,.58,2.25,body,0,1.37,-.15,car);box(1.72,.72,1.9,glass,0,1.68,-.2,car);box(1.82,.12,1.05,body,0,1.13,-1.62,car);box(2.12,.22,.28,body,0,.62,-2.31,car);box(2.08,.2,.24,body,0,.58,2.31,car);box(1.05,.24,.055,M(0x101719,.4,.25),0,.77,-2.47,car);for(const x of [-.78,.78]){box(.28,.13,.08,M(0x11191c,.35,.4),x,.78,-2.49,car);box(.35,.12,.08,M(0xff3d2e,.25),x,.78,2.45,car);box(.22,.12,.32,body,x,1.42,-.8,car);box(.12,.08,.28,glass,x*1.14,1.53,-.82,car)}const trim=M(0x9db5bf,.24,.85);box(1.45,.045,.045,trim,0,1.99,-.12,car);box(1.25,.12,.12,M(0x111719,.35,.55),0,.48,2.38,car);for(const x of [-.72,.72]){const ex=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.16,12),trim);ex.rotation.x=Math.PI/2;ex.position.set(x,.53,2.43);car.add(ex)}
  for(const x of [-1,1])for(const z of [-1.48,1.48]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.32,24),M(0x111416));wheel.rotation.z=Math.PI/2;wheel.position.set(x*1.13,.53,z);car.add(wheel);const rim=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.34,16),M(0x9ca8aa,.25,.8));rim.rotation.z=Math.PI/2;rim.position.copy(wheel.position);car.add(rim)}
  for(const x of [-.72,.72]){const h=new THREE.Mesh(new THREE.BoxGeometry(.48,.16,.08),new THREE.MeshBasicMaterial({color:0xd9f4ff}));h.position.set(x,.95,-2.29);car.add(h);const t=new THREE.Mesh(new THREE.BoxGeometry(.5,.15,.08),new THREE.MeshBasicMaterial({color:0xff3024}));t.position.set(x,.95,2.29);car.add(t)}
  car.position.set(0,0,8);
@@ -71,6 +71,6 @@ try{
   const target=new THREE.Vector3(car.position.x+Math.sin(heading+camYaw)*11.5*Math.cos(camPitch),4.8+camPitch*2,car.position.z+Math.cos(heading+camYaw)*11.5*Math.cos(camPitch));camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(car.position.x,1.1,car.position.z);
   document.querySelector('#speed').textContent=String(Math.round(Math.abs(speed)*3.6)).padStart(3,'0');document.querySelector('#gear').textContent='دنده: '+(speed<-.5?'R':speed<.5?'N':speed<22?'1':speed<40?'2':'3')}
  let prev=performance.now();function animate(now){requestAnimationFrame(animate);const dt=Math.min(.033,(now-prev)/1000);prev=now;update(dt);renderer.render(scene,camera)}camera.position.set(0,5,20);camera.lookAt(0,0,0);requestAnimationFrame(animate);
- addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))});
+ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});
 }catch(err){console.error(err);document.querySelector('#start').style.display='grid';errorBox.textContent=String(err?.message||err)}
 </script></body></html>
