@@ -37,7 +37,7 @@ try{
  scene.add(new THREE.HemisphereLight(0xdff3ff,0x59604f,1.9));const fillLight=new THREE.DirectionalLight(0xb7d8ff,.65);fillLight.position.set(80,45,-90);scene.add(fillLight);
  const sun=new THREE.DirectionalLight(0xffedcf,3);sun.position.set(-100,150,80);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);sun.shadow.bias=-0.00015;sun.shadow.normalBias=0.025;sun.shadow.radius=3;sun.shadow.camera.left=-160;sun.shadow.camera.right=160;sun.shadow.camera.top=160;sun.shadow.camera.bottom=-160;scene.add(sun);
  // Smooth day-to-night lighting cycle
- const skyDay=new THREE.Color(0x9ab8c5),skyNight=new THREE.Color(0x101b31),skyDusk=new THREE.Color(0xd58b68);let rainOn=false,lastRainKey=false,dayClock=0;
+ const skyDay=new THREE.Color(0x9ab8c5),skyNight=new THREE.Color(0x101b31),skyDusk=new THREE.Color(0xd58b68);let rainOn=false,lastRainKey=false,dayClock=0;\n // Rain particles (kept lightweight so toggling weather never crashes the frame loop).\n const rainCount=450;const rainGeo=new THREE.BufferGeometry();const rainPositions=new Float32Array(rainCount*3);for(let i=0;i<rainCount;i++){rainPositions[i*3]=(Math.random()-.5)*95;rainPositions[i*3+1]=Math.random()*40;rainPositions[i*3+2]=(Math.random()-.5)*95;}rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPositions,3));const rain=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0xb8d8ec,size:.09,transparent:true,opacity:.65}));rain.visible=false;scene.add(rain);
  const M=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
  const box=(w,h,d,mat,x,y,z,parent=scene)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);o.castShadow=false;o.receiveShadow=false;parent.add(o);return o};
  // Vehicle glass material is declared with the BMW body below.
@@ -245,7 +245,7 @@ try{
 
  // Improve material response and shadow stability while retaining browser performance
  sun.castShadow=false;
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.1));
 
  let prev=performance.now();function animate(now){requestAnimationFrame(animate);const dt=Math.min(.033,(now-prev)/1000);prev=now;update(dt);renderer.render(scene,camera)}camera.position.set(0,5,20);camera.lookAt(0,0,0);requestAnimationFrame(animate);
  addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.25))});
