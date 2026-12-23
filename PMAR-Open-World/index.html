@@ -80,6 +80,7 @@ const rockMats=[0x687b82,0x7f8c8d,0x53676d,0x87908b].map(c=>mat(c,1));
 for(let i=0;i<34;i++){const a=i/34*Math.PI*2,r=620+(i%4)*34,h=95+(i*37%145),rad=75+(i*19%45);const geo=new THREE.ConeGeometry(rad,h,7,3);const m=mesh(geo,rockMats[i%4]);m.position.set(Math.cos(a)*r,h/2-4,Math.sin(a)*r);m.rotation.y=i*1.7;m.castShadow=true}
 for(let i=0;i<18;i++){const a=i/18*Math.PI*2,r=530+(i%3)*24,h=65+(i*29%85);const m=mesh(new THREE.ConeGeometry(58,h,7),leafMats[i%3]);m.position.set(Math.cos(a)*r,h/2-5,Math.sin(a)*r)}
 // Scenic highway: long diagonal lanes heading out from town, with barriers and lights.
+const streetLamps=[];
 const highway=road(0,0,1450,28,Math.PI/4);highway.position.y=.035;
 const highway2=road(0,0,1450,28,Math.PI/4);highway2.position.y=.036;highway2.position.x=21;
 for(let i=-700;i<700;i+=14){const x=i*.707,z=i*.707;const dash=mesh(new THREE.BoxGeometry(6,.05,.22),lineMat);dash.position.set(x,.08,z);dash.rotation.y=-Math.PI/4;dash.castShadow=false}
