@@ -20,9 +20,14 @@ button{border:0;border-radius:12px;padding:13px 28px;background:linear-gradient(
 <script type="module">
 const errorBox=document.querySelector('#error');
 try{
- let THREE;
- try{THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js')}
- catch(e){THREE=await import('https://unpkg.com/three@0.160.0/build/three.module.js')}
+ let THREE, loadErrors=[];
+ const cdns=[
+  'https://esm.sh/three@0.160.0?bundle',
+  'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
+  'https://unpkg.com/three@0.160.0/build/three.module.js'
+ ];
+ for(const url of cdns){try{THREE=await import(url);break}catch(e){loadErrors.push(url+' -> '+(e?.message||e))}}
+ if(!THREE) throw new Error('بارگذاری موتور سه‌بعدی از هیچ‌کدام از سرورها موفق نشد. '+loadErrors.join(' | '));
  const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ab8c5);scene.fog=new THREE.Fog(0x9ab8c5,180,850);
  const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,1200);
  const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
