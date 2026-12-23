@@ -14,7 +14,7 @@ button{border:0;border-radius:12px;padding:13px 28px;background:linear-gradient(
 <div id="game"></div><div id="hud">
 <div id="brand" class="p">PMAR WORLD · CITY DRIVE</div>
 <div id="speedbox" class="p">سرعت<br><span id="speed">000</span> <small>KM/H</small><br><span id="gear">دنده: N</span></div>
-<div id="help" class="p">WASD حرکت / رانندگی · E ورود یا خروج از ماشین<br>Space ترمز دستی · کشیدن ماوس: دوربین</div>
+<div id="help" class="p">WASD حرکت / رانندگی · E ورود یا خروج از ماشین<br>Space ترمز دستی · R روشن/خاموش کردن باران · کشیدن ماوس: دوربین</div>
 <div id="mission" class="p">آزادی در شهر<br><span style="color:#8ce5ef">شهر را کشف کن</span></div></div>\n<div id="career"><div class="p"><div>💰 موجودی: <span id="money">۱۰۰۰</span> $</div><div>🚨 وضعیت پلیس: <span id="wanted">☆☆☆☆☆</span></div><div id="jobtext">شغلی انتخاب کن و درآمد داشته باش.</div><button id="taxi">شروع شغل تاکسی</button><button id="courier">شروع شغل پیک</button><button id="chase">تمرین تعقیب پلیس</button></div></div>
 <div id="start"><div class="card"><h1>PMAR WORLD</h1><p>نسخهٔ رانندگی سه‌بعدی<br>برای شروع وارد شهر شو.</p><button id="play">شروع رانندگی</button><p id="error"></p></div></div>
 <script type="module">
@@ -34,8 +34,10 @@ try{
  renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.useLegacyLights=false;renderer.physicallyCorrectLights=true;document.querySelector('#game').appendChild(renderer.domElement);
  scene.add(new THREE.HemisphereLight(0xdff3ff,0x59604f,1.9));const fillLight=new THREE.DirectionalLight(0xb7d8ff,.65);fillLight.position.set(80,45,-90);scene.add(fillLight);
  const sun=new THREE.DirectionalLight(0xffedcf,3);sun.position.set(-100,150,80);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);sun.shadow.bias=-0.00015;sun.shadow.normalBias=0.025;sun.shadow.radius=3;sun.shadow.camera.left=-160;sun.shadow.camera.right=160;sun.shadow.camera.top=160;sun.shadow.camera.bottom=-160;scene.add(sun);
+ // Smooth day-to-night lighting cycle
+ const skyDay=new THREE.Color(0x9ab8c5),skyNight=new THREE.Color(0x101b31),skyDusk=new THREE.Color(0xd58b68);let rainOn=false,lastRainKey=false,dayClock=0;
  const M=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
- const asphalt=M(0x20272c,.92),line=M(0xe4e8e8,.35),sidewalk=M(0xb7b8b2,.9),green=M(0x536d50,.98);
+ const asphalt=M(0x20272c,.68,.12),line=M(0xe4e8e8,.35),sidewalk=M(0xb7b8b2,.9),green=M(0x536d50,.98);
  const box=(w,h,d,mat,x,y,z,parent=scene)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o};
  const groundCanvas=document.createElement('canvas');groundCanvas.width=groundCanvas.height=512;const gx=groundCanvas.getContext('2d');gx.fillStyle='#536d50';gx.fillRect(0,0,512,512);for(let i=0;i<18000;i++){const v=65+Math.random()*65;gx.fillStyle='rgba('+v+','+(v+12)+','+(v-12)+','+(Math.random()*.22)+')';gx.fillRect(Math.random()*512,Math.random()*512,1+Math.random()*3,1+Math.random()*3)}const groundTex=new THREE.CanvasTexture(groundCanvas);groundTex.wrapS=groundTex.wrapT=THREE.RepeatWrapping;groundTex.repeat.set(28,28);groundTex.colorSpace=THREE.SRGBColorSpace;green.map=groundTex;green.needsUpdate=true;const floor=new THREE.Mesh(new THREE.PlaneGeometry(1400,1400),green);floor.rotation.x=-Math.PI/2;floor.position.y=-.12;floor.receiveShadow=true;scene.add(floor);
  function road(x,z,w,d){box(w,.16,d,asphalt,x,-.02,z);if(w>d){for(let a=x-w/2+5;a<x+w/2-3;a+=12)box(.18,.025,2.6,line,a,.08,z)}else{for(let a=z-d/2+5;a<z+d/2-3;a+=12)box(2.6,.025,.18,line,x,.08,a)}}
@@ -52,6 +54,8 @@ try{
  for(let i=0;i<32;i++){const a=i/32*Math.PI*2,r=520+Math.random()*80,h=60+Math.random()*100,m=new THREE.Mesh(new THREE.ConeGeometry(60,h,7),M(0x647b70));m.position.set(Math.cos(a)*r,h/2-5,Math.sin(a)*r);scene.add(m)}
  function tree(x,z){const t=new THREE.Mesh(new THREE.CylinderGeometry(.3,.5,4,7),M(0x554331));t.position.set(x,2,z);scene.add(t);const c=new THREE.Mesh(new THREE.IcosahedronGeometry(3.2,1),M(0x426b4c));c.position.set(x,5,z);c.castShadow=true;scene.add(c)}
  for(let i=-15;i<=15;i++)for(const s of [-1,1]){tree(i*32,s*25);tree(s*25,i*32)}
+ // Rain particles: lightweight weather effect, toggled with R
+ const rainCount=1800,rainPositions=new Float32Array(rainCount*3),rainGeo=new THREE.BufferGeometry();for(let i=0;i<rainCount;i++){rainPositions[i*3]=(Math.random()-.5)*95;rainPositions[i*3+1]=Math.random()*45;rainPositions[i*3+2]=(Math.random()-.5)*95;}rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPositions,3));const rainMat=new THREE.PointsMaterial({color:0xb9d9ed,size:.12,transparent:true,opacity:.48,depthWrite:false});const rain=new THREE.Points(rainGeo,rainMat);rain.visible=false;scene.add(rain);
  // Detailed street lamps along the avenues
  const poleMat=M(0x303a40,.38,.72),lampMat=new THREE.MeshStandardMaterial({color:0xffe6b2,emissive:0xffc56e,emissiveIntensity:2.2});
  for(let axis=0;axis<2;axis++)for(let n=-10;n<=10;n++)for(const side of [-1,1]){const p=new THREE.Group();p.position.set(axis===0?n*48:side*23.5,0,axis===0?side*23.5:n*48);scene.add(p);const pole=new THREE.Mesh(new THREE.CylinderGeometry(.11,.16,7,8),poleMat);pole.position.y=3.5;p.add(pole);const arm=new THREE.Mesh(new THREE.BoxGeometry(1.7,.12,.12),poleMat);arm.position.set(axis===0?side*.75:0,6.65,axis===0?0:side*.75);p.add(arm);const bulb=new THREE.Mesh(new THREE.SphereGeometry(.24,10,8),lampMat);bulb.position.set(axis===0?side*1.5:0,6.5,axis===0?0:side*1.5);p.add(bulb);}
@@ -78,6 +82,8 @@ try{
  addEventListener('pointermove',e=>{if(drag){camYaw-=(e.clientX-lastX)*.004;camPitch=Math.max(-.05,Math.min(.7,camPitch+(e.clientY-lastY)*.003));lastX=e.clientX;lastY=e.clientY}});
  document.querySelector('#play').onclick=()=>{document.querySelector('#start').style.display='none'};
  function update(dt){
+  dayClock=(dayClock+dt/210)%(Math.PI*2);const daylight=Math.max(0,Math.sin(dayClock-Math.PI/2)*.5+.5);const dusk=Math.max(0,1-Math.abs(daylight-.48)*3.2);const sky=skyNight.clone().lerp(skyDay,daylight).lerp(skyDusk,dusk*.42);scene.background.copy(sky);scene.fog.color.copy(sky);scene.fog.density=.00062+(.00048*(1-daylight));sun.intensity=.12+daylight*3.1;fillLight.intensity=.18+daylight*.72;renderer.toneMappingExposure=.88+daylight*.36;
+  const rainKey=!!keys.KeyR;if(rainKey&&!lastRainKey){rainOn=!rainOn;rain.visible=rainOn;jobEl.textContent=rainOn?'باران روشن شد.':'باران خاموش شد.';}lastRainKey=rainKey;if(rainOn){rain.position.set(camera.position.x,0,camera.position.z);const arr=rainGeo.attributes.position.array;for(let i=0;i<rainCount;i++){arr[i*3+1]-=dt*34;if(arr[i*3+1]<0){arr[i*3+1]=35+Math.random()*10;arr[i*3]=(Math.random()-.5)*95;arr[i*3+2]=(Math.random()-.5)*95;}}rainGeo.attributes.position.needsUpdate=true;}
   const gas=keys.KeyW||keys.ArrowUp,brake=keys.KeyS||keys.ArrowDown,left=keys.KeyA||keys.ArrowLeft,right=keys.KeyD||keys.ArrowRight;
   const eNow=!!keys.KeyE;if(eNow&&!lastE){
    const actor=inCar?car.position:player.position;
