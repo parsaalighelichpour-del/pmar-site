@@ -118,31 +118,55 @@ try{
  // Keep the existing car root so driving physics, camera, and missions remain connected.
  (async()=>{
   try{
-   const {GLTFLoader}=await import('https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js?bundle');
+   const [{GLTFLoader},{MeshoptDecoder}]=await Promise.all([
+    import('https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js?bundle'),
+    import('https://esm.sh/three@0.160.0/examples/jsm/libs/meshopt_decoder.module.js?bundle')
+   ]);
    const loader=new GLTFLoader();
-   loader.load('https://raw.githubusercontent.com/coopercodes/bmwGLB/main/bmw_m4_competition_m_package.glb',gltf=>{
+   loader.setMeshoptDecoder(MeshoptDecoder);
+   const modelUrl='https://cdn.jsdelivr.net/gh/lukaizj/car-mod-saas@main/public/models/bmw-m4.web.glb';
+   loader.load(modelUrl,gltf=>{
     const model=gltf.scene;
+    // Rotate the model's long axis toward the game's forward (-Z) direction.
     model.updateMatrixWorld(true);
-    const bounds=new THREE.Box3().setFromObject(model);
-    const size=bounds.getSize(new THREE.Vector3());
-    const center=bounds.getCenter(new THREE.Vector3());
-    // Normalize the imported asset to a realistic ~4.7 m car length.
-    const longest=Math.max(size.x,size.z);
-    const scale=4.7/Math.max(longest,.001);
+    const originalBounds=new THREE.Box3().setFromObject(model);
+    const originalSize=originalBounds.getSize(new THREE.Vector3());
+    const scale=4.7/Math.max(originalSize.x,originalSize.z,.001);
     model.scale.setScalar(scale);
-    model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+    if(originalSize.x>originalSize.z) model.rotation.y=Math.PI/2;
     model.updateMatrixWorld(true);
-    // If the source model is longer along X, rotate it to face the game's -Z direction.
-    if(size.x>size.z){model.rotation.y=Math.PI/2;model.position.set(0,-bounds.min.y*scale,0)}
+    // Recalculate bounds after rotation and scaling, then place the tires on the road.
+    const fittedBounds=new THREE.Box3().setFromObject(model);
+    const fittedCenter=fittedBounds.getCenter(new THREE.Vector3());
+    model.position.x-=fittedCenter.x;
+    model.position.y-=fittedBounds.min.y;
+    model.position.z-=fittedCenter.z;
+    model.updateMatrixWorld(true);
     model.traverse(o=>{
-     if(o.isMesh){o.castShadow=true;o.receiveShadow=true;
-      if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){if(m.roughness!==undefined)m.roughness=Math.min(m.roughness,.72);if(m.metalness!==undefined)m.metalness=Math.max(m.metalness,.12)}}}
+     if(o.isMesh){
+      o.castShadow=true;o.receiveShadow=true;
+      if(o.material){
+       const mats=Array.isArray(o.material)?o.material:[o.material];
+       for(const m of mats){
+        if(m.roughness!==undefined)m.roughness=Math.min(m.roughness,.72);
+        if(m.metalness!==undefined)m.metalness=Math.max(m.metalness,.12);
+       }
+      }
+     }
     });
     car.clear();
     car.add(model);
-    console.info('PMAR: BMW M4 GLB loaded',size);
-   },undefined,err=>{console.warn('BMW model could not load; keeping procedural car.',err)});
-  }catch(err){console.warn('BMW GLB loader unavailable; keeping procedural car.',err)}
+    console.info('PMAR: optimized BMW M4 web model loaded',originalSize);
+   },event=>{
+    if(event.total) console.info('PMAR BMW model loading:',Math.round(event.loaded/event.total*100)+'%');
+   },err=>{
+    console.error('PMAR BMW model failed to load; procedural fallback remains active.',err);
+    document.querySelector('#jobtext').textContent='مدل BMW بارگذاری نشد؛ نسخهٔ جایگزین فعال است.';
+   });
+  }catch(err){
+   console.error('PMAR BMW loader unavailable; procedural fallback remains active.',err);
+   document.querySelector('#jobtext').textContent='بارگذاری مدل سه‌بعدی ناموفق بود؛ نسخهٔ جایگزین فعال است.';
+  }
  })();
 
  // Playable third-person character and vehicle enter/exit
