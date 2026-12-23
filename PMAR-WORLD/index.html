@@ -33,7 +33,7 @@ try{
  const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ab8c5);scene.fog=new THREE.FogExp2(0x9ab8c5,.00082);
  const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,1200);
  const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
- renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.shadowMap.enabled=false;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.useLegacyLights=false;renderer.physicallyCorrectLights=true;document.querySelector('#game').appendChild(renderer.domElement);
+ renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.1));renderer.shadowMap.enabled=false;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.useLegacyLights=false;renderer.physicallyCorrectLights=true;document.querySelector('#game').appendChild(renderer.domElement);
  scene.add(new THREE.HemisphereLight(0xdff3ff,0x59604f,1.9));const fillLight=new THREE.DirectionalLight(0xb7d8ff,.65);fillLight.position.set(80,45,-90);scene.add(fillLight);
  const sun=new THREE.DirectionalLight(0xffedcf,3);sun.position.set(-100,150,80);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);sun.shadow.bias=-0.00015;sun.shadow.normalBias=0.025;sun.shadow.radius=3;sun.shadow.camera.left=-160;sun.shadow.camera.right=160;sun.shadow.camera.top=160;sun.shadow.camera.bottom=-160;scene.add(sun);
  // Smooth day-to-night lighting cycle
@@ -47,7 +47,7 @@ try{
  for(let k=-4;k<=4;k++){if(k){road(k*115,0,14,1200);road(0,k*115,1200,14)}}
  for(const side of [-1,1]){box(4,.25,1200,sidewalk,side*18,.02,0);box(1200,.25,4,sidewalk,0,.02,side*18)}
  const colors=[0xb7b5ad,0x8e9ca2,0xc3b7a5,0x687d87,0xaaa49a,0x7b8584],winData=[];
- for(let ix=-5;ix<=5;ix++)for(let iz=-5;iz<=5;iz++)if(ix||iz)for(const sx of [-1,1])for(const sz of [-1,1]){
+ for(let ix=-3;ix<=3;ix++)for(let iz=-3;iz<=3;iz++)if(ix||iz)for(const sx of [-1,1])for(const sz of [-1,1]){
   const x=ix*115+sx*(34+Math.random()*12),z=iz*115+sz*(34+Math.random()*12),w=24+Math.random()*27,d=24+Math.random()*27,h=20+Math.random()*92;
   box(w,h,d,M(colors[Math.floor(Math.random()*colors.length)]),x,h/2,z);box(w+1,.4,d+1,M(0x4d5659),x,h+.2,z);for(let yy=4;yy<h-3;yy+=8){box(w+.22,.18,.22,M(0x747c7d),x,yy,z-d/2-.16);box(.22,.18,d+.22,M(0x747c7d),x+w/2+.16,yy,z)}
   for(let y=3;y<h-2;y+=4.2)for(let a=-w/2+2;a<w/2-1;a+=4.2){winData.push([x+a,y,z-d/2-.08,0]);winData.push([x+w/2+.08,y,z+a,Math.PI/2])}for(let yy=5;yy<h-3;yy+=10){box(.32,yy<h?yy*0+0.22:0.22,d+.5,M(0x555f63,.65,.25),x-w/2-.25,yy,z);box(.32,.22,d+.5,M(0x555f63,.65,.25),x+w/2+.25,yy,z)}const rooftop=new THREE.Group();rooftop.position.set(x,h,z);scene.add(rooftop);box(w*.32,1.8,d*.28,M(0x737b7d,.72,.18),0,.9,0,rooftop);if(Math.random()>.45){box(2.2,2.4,2.2,M(0x444e53,.65,.35),w*.22,1.2,d*.2,rooftop)}
@@ -55,7 +55,7 @@ try{
  if(winData.length){const wm=new THREE.MeshStandardMaterial({color:0x9ab8c5,roughness:.22,metalness:.18,emissive:0xffc66b,emissiveIntensity:.28});const inst=new THREE.InstancedMesh(new THREE.BoxGeometry(2.1,2.3,.12),wm,winData.length),dummy=new THREE.Object3D(),tint=new THREE.Color();winData.forEach((v,i)=>{dummy.position.set(v[0],v[1],v[2]);dummy.rotation.y=v[3];dummy.updateMatrix();inst.setMatrixAt(i,dummy.matrix);tint.set(Math.random()>.72?0xffd99a:0x7796a6);inst.setColorAt(i,tint)});inst.instanceMatrix.needsUpdate=true;if(inst.instanceColor)inst.instanceColor.needsUpdate=true;scene.add(inst)}
  for(let i=0;i<32;i++){const a=i/32*Math.PI*2,r=520+Math.random()*80,h=60+Math.random()*100,m=new THREE.Mesh(new THREE.ConeGeometry(60,h,7),M(0x647b70));m.position.set(Math.cos(a)*r,h/2-5,Math.sin(a)*r);scene.add(m)}
  function tree(x,z){const t=new THREE.Mesh(new THREE.CylinderGeometry(.3,.5,4,7),M(0x554331));t.position.set(x,2,z);scene.add(t);const c=new THREE.Mesh(new THREE.IcosahedronGeometry(3.2,1),M(0x426b4c));c.position.set(x,5,z);c.castShadow=true;scene.add(c)}
- for(let i=-15;i<=15;i++)for(const s of [-1,1]){tree(i*32,s*25);tree(s*25,i*32)}
+ for(let i=-9;i<=9;i+=3)for(const s of [-1,1]){tree(i*32,s*25);tree(s*25,i*32)}
  // Expanded city blocks: plazas, parking bays, crosswalks and planted medians
  const curbMat=M(0x858b88,.9),paintMat=M(0xe8e5d7,.7),parkGrass=M(0x3e6043,.98);
  for(let n=-4;n<=4;n++){
@@ -65,23 +65,23 @@ try{
    for(let q=0;q<5;q++)box(3.2,.025,5.8,paintMat,n*115+side*(39+q*7),.12,pz+side*9);
   }
  }
- for(let ix=-4;ix<=4;ix++)for(let iz=-4;iz<=4;iz++)if(ix||iz){
+ for(let ix=-3;ix<=3;ix++)for(let iz=-3;iz<=3;iz++)if(ix||iz){
   const px=ix*115, pz=iz*115;
   box(15,.12,15,parkGrass,px+43,.015,pz+43);
-  for(let k=0;k<4;k++){const tx=px+37+(k%2)*12,tz=pz+37+Math.floor(k/2)*12;tree(tx,tz)}
+  for(let k=0;k<2;k++){const tx=px+37+k*12,tz=pz+39;tree(tx,tz)}
  }
  // Denser, varied tree crowns with layered foliage
  function detailedTree(x,z,scale=1){
   const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22*scale,.38*scale,3.8*scale,10),M(0x493729,.95));trunk.position.set(x,1.9*scale,z);trunk.castShadow=true;scene.add(trunk);
   for(let k=0;k<3;k++){const crown=new THREE.Mesh(new THREE.IcosahedronGeometry((2.3-k*.22)*scale,2),M([0x31543b,0x3d6845,0x527b4e][k],.94));crown.position.set(x,(4.1+k*.72)*scale,z);crown.scale.set(1,1.08,.96);crown.castShadow=true;scene.add(crown)}
  }
- for(let n=-15;n<=15;n+=2){detailedTree(n*32,29,.9);detailedTree(29,n*32,1.05);detailedTree(n*32,-29,1);detailedTree(-29,n*32,.88)}
+ for(let n=-9;n<=9;n+=3){detailedTree(n*32,29,.9);detailedTree(29,n*32,1.05);detailedTree(n*32,-29,1);detailedTree(-29,n*32,.88)}
 
  // Rain particles: lightweight weather effect, toggled with R
  const rainCount=1800,rainPositions=new Float32Array(rainCount*3),rainGeo=new THREE.BufferGeometry();for(let i=0;i<rainCount;i++){rainPositions[i*3]=(Math.random()-.5)*95;rainPositions[i*3+1]=Math.random()*45;rainPositions[i*3+2]=(Math.random()-.5)*95;}rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPositions,3));const rainMat=new THREE.PointsMaterial({color:0xb9d9ed,size:.12,transparent:true,opacity:.48,depthWrite:false});const rain=new THREE.Points(rainGeo,rainMat);rain.visible=false;scene.add(rain);
  // Detailed street lamps along the avenues
  const poleMat=M(0x303a40,.38,.72),lampMat=new THREE.MeshStandardMaterial({color:0xffe6b2,emissive:0xffc56e,emissiveIntensity:2.2});
- for(let axis=0;axis<2;axis++)for(let n=-10;n<=10;n++)for(const side of [-1,1]){const p=new THREE.Group();p.position.set(axis===0?n*48:side*23.5,0,axis===0?side*23.5:n*48);scene.add(p);const pole=new THREE.Mesh(new THREE.CylinderGeometry(.11,.16,7,8),poleMat);pole.position.y=3.5;p.add(pole);const arm=new THREE.Mesh(new THREE.BoxGeometry(1.7,.12,.12),poleMat);arm.position.set(axis===0?side*.75:0,6.65,axis===0?0:side*.75);p.add(arm);const bulb=new THREE.Mesh(new THREE.SphereGeometry(.24,10,8),lampMat);bulb.position.set(axis===0?side*1.5:0,6.5,axis===0?0:side*1.5);p.add(bulb);}
+ for(let axis=0;axis<2;axis++)for(let n=-6;n<=6;n+=2)for(const side of [-1,1]){const p=new THREE.Group();p.position.set(axis===0?n*48:side*23.5,0,axis===0?side*23.5:n*48);scene.add(p);const pole=new THREE.Mesh(new THREE.CylinderGeometry(.11,.16,7,8),poleMat);pole.position.y=3.5;p.add(pole);const arm=new THREE.Mesh(new THREE.BoxGeometry(1.7,.12,.12),poleMat);arm.position.set(axis===0?side*.75:0,6.65,axis===0?0:side*.75);p.add(arm);const bulb=new THREE.Mesh(new THREE.SphereGeometry(.24,10,8),lampMat);bulb.position.set(axis===0?side*1.5:0,6.5,axis===0?0:side*1.5);p.add(bulb);}
  const car=new THREE.Group();scene.add(car);
  const body=new THREE.MeshPhysicalMaterial({color:0x0c5d91,metalness:.72,roughness:.19,clearcoat:1,clearcoatRoughness:.08,reflectivity:1});
  const glass=new THREE.MeshPhysicalMaterial({color:0x102c3c,metalness:.35,roughness:.09,transparent:true,opacity:.94,clearcoat:1});
@@ -146,7 +146,7 @@ try{
     model.updateMatrixWorld(true);
     model.traverse(o=>{
      if(o.isMesh){
-      o.castShadow=true;o.receiveShadow=true;
+      o.castShadow=false;o.receiveShadow=false;
       if(o.material){
        const mats=Array.isArray(o.material)?o.material:[o.material];
        for(const m of mats){
@@ -239,7 +239,7 @@ try{
  // Visual upgrade: street-level architecture, sidewalks, parked vehicles and urban props
  const concrete=M(0x777f82,.92),metal=M(0x29343a,.42,.72),glassFacade=new THREE.MeshPhysicalMaterial({color:0x8db4c4,roughness:.16,metalness:.48,clearcoat:.8}),warmWindow=new THREE.MeshStandardMaterial({color:0xffd69a,emissive:0xffa94f,emissiveIntensity:.42});
  // Facade panels, balcony rails and rooftop equipment add depth to the city blocks
- for(let ix=-5;ix<=5;ix++)for(let iz=-5;iz<=5;iz++)if(ix||iz)for(const sx of [-1,1])for(const sz of [-1,1]){
+ for(let ix=-3;ix<=3;ix++)for(let iz=-3;iz<=3;iz++)if(ix||iz)for(const sx of [-1,1])for(const sz of [-1,1]){
   const x=ix*115+sx*47,z=iz*115+sz*47;
   const h=26+Math.abs(Math.sin(ix*7.1+iz*3.7))*78,w=25+Math.abs(Math.cos(ix*2.3+iz))*18,d=25+Math.abs(Math.sin(iz*4.2-ix))*17;
   for(let floorY=5;floorY<h-2;floorY+=7){
@@ -251,7 +251,7 @@ try{
  }
  // Sidewalk slabs, curbs, benches, bins and bus-stop shelters
  const slabMat=M(0x969b98,.94),benchMat=M(0x654b36,.78);
- for(let n=-10;n<=10;n++){
+ for(let n=-6;n<=6;n++){
   for(const side of [-1,1]){
    const p=n*52;
    box(7,.16,8,slabMat,side*22,.035,p);
@@ -275,14 +275,14 @@ try{
    const r=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.24,16),alloy);r.rotation.z=Math.PI/2;r.position.copy(w.position);g.add(r);
   }
  }
- for(let n=-9;n<=9;n++)if(n%2===0){
+ for(let n=-6;n<=6;n+=4){
   parkedCar(-22.8,n*54,.0,parkedColors[(n+10)%parkedColors.length]);
   parkedCar(22.8,n*54,Math.PI,parkedColors[(n+14)%parkedColors.length]);
   parkedCar(n*54,-22.8,Math.PI/2,parkedColors[(n+18)%parkedColors.length]);
  }
  // Road signs, traffic signals and illuminated shopfronts
  const signBlue=M(0x17617a,.45,.25),signalBlack=M(0x172126,.5,.3);
- for(let n=-8;n<=8;n+=2){
+ for(let n=-6;n<=6;n+=4){
   for(const side of [-1,1]){
    const x=n*58+side*17,z=side*17-n*58;
    const post=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,4.2,8),metal);post.position.set(x,2.1,z);scene.add(post);
