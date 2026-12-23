@@ -123,7 +123,8 @@ try{
  document.querySelector('#courier').onclick=()=>beginJob('courier');
  document.querySelector('#chase').onclick=()=>{wanted=2;wantedTimer=45;policeActive=true;police.visible=true;jobEl.textContent='تعقیب تمرینی شروع شد؛ از محدوده دور شو و گرفتار نشو!';};
  function finishJob(){cash+=job==='taxi'?350:220;moneyEl.textContent=String(cash);jobEl.textContent='ماموریت انجام شد! درآمد دریافت کردی.';job=null;jobStage=0;jobMarker.visible=false;passenger.visible=false;}
-\n let prev=performance.now();function animate(now){requestAnimationFrame(animate);const dt=Math.min(.033,(now-prev)/1000);prev=now;update(dt);renderer.render(scene,camera)}camera.position.set(0,5,20);camera.lookAt(0,0,0);requestAnimationFrame(animate);
+
+ let prev=performance.now();function animate(now){requestAnimationFrame(animate);const dt=Math.min(.033,(now-prev)/1000);prev=now;update(dt);renderer.render(scene,camera)}camera.position.set(0,5,20);camera.lookAt(0,0,0);requestAnimationFrame(animate);
  addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});
 }catch(err){console.error(err);document.querySelector('#start').style.display='grid';errorBox.textContent=String(err?.message||err)}
 </script></body></html>
